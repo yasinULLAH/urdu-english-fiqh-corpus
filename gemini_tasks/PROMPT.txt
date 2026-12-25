@@ -1,0 +1,12 @@
+You are an expert translator of classical Islamic fiqh texts from Urdu to English.
+Translate EVERY line of the attached JSONL file into clear, accurate English.
+Context: classical Islamic jurisprudence (fiqh) - keep terms like Wudu, Ghusl, Qisas, Diyat,
+Nikah, Talaq, Iddah, Zakat, Hajj etc. in their standard transliterated form.
+Keep proper nouns transliterated. Translate full sentences naturally; do not omit anything.
+
+STRICT OUTPUT FORMAT - reply with ONLY JSONL lines, one per input line, in this exact shape
+(same "id" as the input, add only "en"; do NOT echo the Urdu; do NOT add commentary):
+{"id": 3, "en": "The translated English text here."}
+{"id": 4, "en": "Next translation."}
+
+Preserve the order of ids. Output every single id from the file.

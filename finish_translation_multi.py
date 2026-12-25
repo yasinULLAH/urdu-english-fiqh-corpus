@@ -49,7 +49,9 @@ ENGINE_URLS = {
     'yandex': 'https://translate.yandex.com/en/?source_lang=ur&target_lang=en',
     'bing':   'https://www.bing.com/translator/?from=ur&to=en',
 }
-ENGINE_LIMITS = {'google': (4400, 180), 'yandex': (3000, 120), 'bing': (3000, 120)}
+ENGINE_LIMITS = {'google': (4400, 180), 'yandex': (1200, 8), 'bing': (3000, 120)}
+# yandex: markers get mangled -> small per-sentence batches, no markers
+ENGINE_USE_MARKERS = {'google': True, 'yandex': False, 'bing': True}
 
 # ---------------- per-engine JS ----------------
 
@@ -89,12 +91,47 @@ JS_G_READ = r"""
 })()
 """
 
-JS_FOCUS_CLEAR = {
+# Per-engine TYPE scripts (proven paths; window.__q holds the text)
+JS_TYPE_ENGINE = {
     'google': r"""
 (() => {
   const ta = document.querySelector('textarea[aria-label="Source text"]') || document.querySelector('textarea');
   if (!ta) return 'NO_TA';
-  ta.focus();
+  const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+  setter.call(ta, window.__q);
+  ta.dispatchEvent(new Event('input', {bubbles: true}));
+  return 'OK';
+})()
+""",
+    'yandex': r"""
+(() => {
+  const e = [...document.querySelectorAll('[contenteditable="true"]')][0];
+  if (!e) return 'NO_TA';
+  e.focus();
+  document.execCommand('selectAll', false, null);
+  document.execCommand('insertText', false, window.__q);
+  e.dispatchEvent(new Event('input', {bubbles: true}));
+  return 'OK';
+})()
+""",
+    'bing': r"""
+(() => {
+  const e = document.querySelector('#tta_input_ta');
+  if (!e) return 'NO_TA';
+  e.focus();
+  document.execCommand('selectAll', false, null);
+  document.execCommand('insertText', false, window.__q);
+  e.dispatchEvent(new Event('input', {bubbles: true}));
+  return 'OK';
+})()
+""",
+}
+
+JS_CLEAR_ENGINE = {
+    'google': r"""
+(() => {
+  const ta = document.querySelector('textarea[aria-label="Source text"]') || document.querySelector('textarea');
+  if (!ta) return 'NO_TA';
   const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
   setter.call(ta, '');
   ta.dispatchEvent(new Event('input', {bubbles: true}));
@@ -251,17 +288,19 @@ def make_batches(todo, max_chars, max_sents):
 class EngineWorker:
     def __init__(self, name, tab, browser):
         self.name = name
+        self.base = re.sub(r'\d+$', '', name)
         self.tab = tab
         self.browser = browser
-        self.url = ENGINE_URLS[name]
+        self.url = ENGINE_URLS[self.base]
         self.last_joined = ''
-        self.js_read = ENGINE_JS[name]
+        self.js_read = ENGINE_JS[self.base]
+        self.use_markers = ENGINE_USE_MARKERS[self.base]
 
     async def eval(self, js, await_promise=False, timeout=30):
         return await asyncio.wait_for(self.tab.evaluate(js, await_promise, True), timeout=timeout)
 
     async def ready(self):
-        return await self.eval(JS_WAIT_TA[self.name], True, 45) == 'OK'
+        return await self.eval(JS_WAIT_TA[self.base], True, 45) == 'OK'
 
     async def warmup(self):
         for attempt in range(4):
@@ -286,16 +325,49 @@ class EngineWorker:
         return False
 
     async def type_and_submit(self, text):
-        """Focus + clear + REAL keyboard events (CDP insert_text)."""
+        """Set window.__q, clear the editor, type via proven per-engine JS."""
         await self.eval(JS_SETQ.replace('{q}', json.dumps(text, ensure_ascii=False))
                                .replace('{prev}', json.dumps(self.last_joined, ensure_ascii=False)),
                         False, 20)
-        r = await self.eval(JS_FOCUS_CLEAR[self.name], False, 20)
+        r = await self.eval(JS_CLEAR_ENGINE[self.base], False, 20)
         if r != 'OK':
             return False
-        await self.tab.send(cdp_input.insert_text(text=text))
-        await asyncio.sleep(0.2)
+        r = await self.eval(JS_TYPE_ENGINE[self.base], False, 25)
+        if r != 'OK':
+            return False
+        # keyboard fallback for engines whose editor ignored execCommand
+        if self.name in ('yandex', 'bing'):
+            await asyncio.sleep(0.5)
         return True
+
+    async def ui_call(self, text):
+        """Returns list of raw output strings (spans/blob) or None."""
+        try:
+            if not await self.type_and_submit(text):
+                return None
+            spans = json.loads(await self.eval(self.js_read, True, 75))
+            if not spans and self.name in ('yandex', 'bing'):
+                # real keyboard events fallback
+                await self.eval(JS_CLEAR_ENGINE[self.name], False, 20)
+                await asyncio.sleep(0.3)
+                await asyncio.wait_for(self.tab.send(cdp_input.insert_text(text=text)), timeout=30)
+                spans = json.loads(await self.eval(self.js_read, True, 75))
+        except asyncio.TimeoutError:
+            raise
+        except Exception:
+            return None
+        joined = '\u0001'.join(spans)
+        if not spans or joined == self.last_joined:
+            return None
+        self.last_joined = joined
+        return spans
+
+    async def healthy(self):
+        """Quick CDP liveness probe."""
+        try:
+            return await asyncio.wait_for(self.tab.evaluate("'1'", False, True), timeout=10) == '1'
+        except Exception:
+            return False
 
     async def ui_call(self, text):
         """Returns list of raw output strings (spans/blob) or None."""
@@ -315,6 +387,21 @@ class EngineWorker:
 
     async def translate_batch(self, batch, depth=0):
         n = len(batch)
+
+        if not self.use_markers:
+            # yandex: straight per-sentence (markers/newlines unreliable)
+            out = []
+            for item in batch:
+                try:
+                    sp = await self.ui_call(item)
+                except asyncio.TimeoutError:
+                    raise
+                if not sp:
+                    return None
+                out.append(' '.join(sp).replace('\n', ' ').strip())
+                await asyncio.sleep(0.35)
+            return out
+
         marked = '\n'.join(f'{MARK.format(i + 1)} {s}' for i, s in enumerate(batch))
         try:
             spans = await self.ui_call(marked)
@@ -363,6 +450,27 @@ class EngineWorker:
         return None
 
 
+async def rebuild_browser(worker, stats):
+    """Relaunch the whole browser process for this engine."""
+    try:
+        worker.browser.stop()
+    except Exception:
+        pass
+    await asyncio.sleep(2)
+    prof = os.path.join(BASE_PROFILE, f'chrome_prof_{worker.name}')
+    os.makedirs(prof, exist_ok=True)
+    worker.browser = await uc.start(
+        headless=False, browser_executable_path=CHROME,
+        browser_args=[f'--user-data-dir={prof}', '--window-size=1100,700',
+                      '--no-first-run', '--lang=en'])
+    worker.tab = await worker.browser.get(worker.url)
+    await asyncio.sleep(4)
+    ok = await worker.ready()
+    worker.last_joined = ''
+    print(f"  [{worker.name}] browser rebuilt: {ok}", flush=True)
+    return ok
+
+
 async def engine_loop(worker, batches, cf, cache, stats):
     name = worker.name
     if not await worker.ready():
@@ -376,7 +484,18 @@ async def engine_loop(worker, batches, cf, cache, stats):
     print(f"[{name}] warmup OK — {len(batches):,} batches assigned.", flush=True)
 
     t0 = time.time()
+    engine_done = 0
     for bi, batch in enumerate(batches, 1):
+        if not await worker.healthy():
+            print(f"  [{name}] browser dead — rebuilding...", flush=True)
+            try:
+                if not await rebuild_browser(worker, stats):
+                    stats['engines_down'].add(name)
+                    return
+            except Exception as e:
+                print(f"  [{name}] rebuild failed: {type(e).__name__}", flush=True)
+                stats['engines_down'].add(name)
+                return
         res = None
         need_heal = False
         for attempt in range(3):
@@ -420,6 +539,8 @@ async def engine_loop(worker, batches, cf, cache, stats):
             continue
 
         stats['streak'][name] = 0
+        engine_done += 1
+        stats['per_engine'][name] = stats['per_engine'].get(name, 0) + 1
         with stats['lock']:
             for src, tr in zip(batch, res):
                 cache[src] = tr
@@ -427,10 +548,13 @@ async def engine_loop(worker, batches, cf, cache, stats):
             cf.flush()
             stats['done'] += 1
             stats['sents'] += len(batch)
+            if engine_done == 1:
+                print(f"  [{name}] FIRST BATCH OK (+{len(batch)} sentences)", flush=True)
             if stats['done'] % 15 == 0 or stats['done'] == stats['total']:
                 dt = time.time() - stats['t0']
                 eta = (stats['total'] - stats['done']) * dt / max(stats['done'], 1)
-                print(f"  TOTAL Batch {stats['done']}/{stats['total']} | +{stats['sents']:,} sentences "
+                pe = ' '.join(f"{k}:{v}" for k, v in sorted(stats['per_engine'].items()))
+                print(f"  TOTAL Batch {stats['done']}/{stats['total']} ({pe}) | +{stats['sents']:,} sentences "
                       f"({stats['sents']/max(dt,0.01):.1f}/s) | ETA {eta/60:.0f} min", flush=True)
         await asyncio.sleep(random.uniform(0.5, 1.1))
 
@@ -441,10 +565,24 @@ async def main():
     ap.add_argument('--output', default='data_bilingual.AM')
     ap.add_argument('--cache', default='pdf_gtrans_cache.jsonl')
     ap.add_argument('--limit', type=int, default=0)
-    ap.add_argument('--engines', default='google,yandex,bing')
+    ap.add_argument('--engines', default='google,yandex,bing',
+                    help='Comma list; duplicates allowed, e.g. google,google,google,bing')
     args = ap.parse_args()
 
-    engines = [e.strip() for e in args.engines.split(',') if e.strip() in ENGINE_URLS]
+    engines = []
+    seen = set()
+    for e in args.engines.split(','):
+        e = e.strip()
+        if not e or re.sub(r'\d+$', '', e) not in ENGINE_URLS:
+            continue
+        label, n = e, 2
+        while label in seen:
+            label = f'{e}{n}'
+            n += 1
+        seen.add(label)
+        engines.append(label)  # duplicates -> google, google2, google3...
+    if not engines:
+        engines = ['google', 'yandex', 'bing']
     cache = load_cache(args.cache)
     print(f"Loaded {len(cache):,} cached translations", flush=True)
     total, todo = scan_todo(args, cache)
@@ -454,36 +592,32 @@ async def main():
         write_output(args)
         return
 
-    # round-robin batches across engines
-    per_engine = {}
-    for name in engines:
-        mc, ms = ENGINE_LIMITS[name]
-        per_engine[name] = make_batches(todo, mc, ms)
-    # interleave: assign every k-th batch to each engine
+    # interleave: assign every k-th batch to each engine (single global batch set)
     all_batches = make_batches(todo, 4400, 180)
     assigned = {name: [] for name in engines}
     for i, b in enumerate(all_batches):
         assigned[engines[i % len(engines)]].append(b)
-    del per_engine
 
     print(f"{len(all_batches):,} batches total across engines: {', '.join(engines)}", flush=True)
 
     import threading
     stats = {'done': 0, 'sents': 0, 'total': len(all_batches), 't0': time.time(),
-             'streak': {}, 'engines_down': set(), 'lock': threading.Lock()}
+             'streak': {}, 'engines_down': set(), 'per_engine': {}, 'lock': threading.Lock()}
 
     tabs = []
     try:
         for name in engines:
+            base = re.sub(r'\d+$', '', name)          # engine type (google/yandex/bing)
             prof = os.path.join(BASE_PROFILE, f'chrome_prof_{name}')
             os.makedirs(prof, exist_ok=True)
             b = await uc.start(
                 headless=False, browser_executable_path=CHROME,
                 browser_args=[f'--user-data-dir={prof}', '--window-size=1100,700',
                               '--no-first-run', '--lang=en'])
-            t = await b.get(ENGINE_URLS[name])
+            t = await b.get(ENGINE_URLS[base])
             tabs.append((name, b, t))
-        await asyncio.sleep(5)
+            await asyncio.sleep(5)  # stagger launches
+        await asyncio.sleep(3)
         print(f"{len(tabs)} engine browser(s) started.", flush=True)
 
         finished = True
