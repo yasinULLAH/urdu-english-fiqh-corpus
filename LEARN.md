@@ -72,7 +72,7 @@ of lines, only of keys.
 
 1. After every substantive merge/change: **stage → commit (professional
    message) → push.**
-2. **Big files** (the 59 MB `data_bilingual.AM`, DB dumps, archives, media):
+2. **Big files (>100 MB)** (large DB dumps, archives, media, or LFS blobs):
    **commit only, NEVER push.** The maintainer pushes big files manually via
    GitHub Desktop to watch upload progress. Tell them it's ready.
 3. Never force-push. Never rewrite history on `main`.

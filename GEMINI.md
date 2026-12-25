@@ -60,7 +60,7 @@ dict-format lines silently corrupt loading (`k,v = json.loads(line)`).
    `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` and
    `$env:PYTHONIOENCODING='utf-8'` before touching Urdu data.
 4. **Git:** commit + push after every substantive change with a professional
-   message. **Big files (>10 MB): commit only, never push** — the maintainer
+   message. **Big files (>100 MB): commit only, never push** — the maintainer
    pushes those via GitHub Desktop. Never force-push.
 5. **Religious content care:** preserve fiqh terminology exactly; do not
    paraphrase or modernize rulings; if a translation is uncertain, leave it

@@ -19,7 +19,7 @@ task file content, into each Gemini session.
 2. Save the raw reply anywhere as e.g. `gemini_results/batch_042.txt`.
 3. Merge it: `python merge_gemini_results.py gemini_results/batch_042.txt`
 4. Retire the finished task file: move it to `gemini_results\done_NNN\`.
-5. Commit (big files: commit only, push via GitHub Desktop).
+5. Commit and push (files >100 MB: commit only, push via GitHub Desktop).
 
 ## Rules
 
