@@ -77,6 +77,15 @@ original book.
 | `gemini_tasks/` | Task chunking manifest + prompt template |
 | `gemini_results/` | Archived raw translation batches (provenance) |
 
+### 🌍 Round 2 — All-Books expansion (in progress)
+
+The same pipeline is now expanding to the **18 corpora (~2.45M records)** of
+the Maktabatullah app repo at `C:\phpserver\www\MaktabaJibreelAllBooksSearch`
+(all books: fiqh + aqaid, seerat, tareekh, lughat, quran, dua and more).
+Round-2 Gemini task chunks are generated (844 tasks / 674,993 unique
+sentences — see `gemini_tasks/ASSIGNMENT.md`); `data.AM`'s 221,900 entries
+were already fully translated in round 1.
+
 ### 📚 Source PDFs
 
 The **620 source book PDFs** referenced by every entry's

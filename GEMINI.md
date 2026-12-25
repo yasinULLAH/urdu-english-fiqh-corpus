@@ -16,6 +16,10 @@ for the benefit of the ummah.
 **Status: the dataset is COMPLETE (0 untranslated sentences) and published.
 The pipeline scripts are retained for future corpus extensions.**
 
+**Round 2 ACTIVE:** expanding the shared cache to the 18 all-books corpora in
+`C:\phpserver\www\MaktabaJibreelAllBooksSearch` (674,993 new unique sentences,
+844 frozen Gemini tasks). Read `LEARN.md` §8 before touching anything.
+
 ## File map
 
 | Path | Role |

@@ -26,7 +26,7 @@ import threading
 import requests
 from concurrent.futures import ThreadPoolExecutor, as_completed, TimeoutError as FuturesTimeout
 
-anchor_re = re.compile(r'^<a href="([^"]+)">(.*)</a>$')
+anchor_re = re.compile(r'^[\ufeff]*<a href=["\']([^"\']+)["\']>(.*)</a>$')
 urdu_re = re.compile(r'[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]')
 
 EXACT_GLOSSARY = {
@@ -245,7 +245,10 @@ def main():
     with open(args.input, 'r', encoding='utf-8') as fin, open(args.output, 'w', encoding='utf-8') as fout:
         for line in fin:
             raw = line.rstrip('\r\n')
-            m = anchor_re.match(raw)
+            bom = '\ufeff' if raw.startswith('\ufeff') else ''
+            body = raw[len(bom):]
+            single_quote = "href='" in body
+            m = anchor_re.match(body)
             if not m:
                 fout.write(raw + '\n')
                 written += 1
@@ -264,7 +267,8 @@ def main():
                 en_part = en_topic or en_book
 
             new_text = f"{text} | {escape_html_text(en_part)}" if en_part else text
-            fout.write(f'<a href="{url}">{new_text}</a>\n')
+            q = "'" if single_quote else '"'
+            fout.write(f'{bom}<a href={q}{url}{q}>{new_text}</a>\n')
             written += 1
 
     print(f"DONE! Wrote {written:,} bilingual entries to {args.output}", flush=True)

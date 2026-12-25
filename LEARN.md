@@ -123,3 +123,36 @@ private notes outside this repo. The condensed workflow:
 | GitHub Desktop shows no changes | Stale view — re-add the repo in Desktop; verify truth via `git rev-parse` |
 | Folder rename "used by another process" | opencode host / VS Code / Explorer hold handles — close them first (see `handle64 -a`) |
 | `scan_todo` shows 0 but you expected work | Correct behavior when cache is complete — check §2.3 method before writing new translation code |
+
+---
+
+## 8. Round 2 — Maktaba All-Books expansion (ACTIVE)
+
+The pipeline now also covers the **18 anchor-format corpora** of the app repo
+`C:\phpserver\www\MaktabaJibreelAllBooksSearch` (~2,447,872 anchor lines):
+`dataRef.AM` (833,889 lines — the app's default source), `All.AM` (893,039 —
+union incl. Deoband-site Q&A + YouTube entries), `deoband.AM`, `jtr.AM`,
+and 13 category files (`aqaid, arabi, Aslah, dNizami, dua, funoon,
+khatmeNabuwat, lughat, quran, rasail, seerat, tareekh, zuban`).
+
+Key facts for this round:
+
+1. **Data stays in the app repo; pipeline + cache + tasks stay HERE.**
+   `make_gemini_chunks.py` resolves plain `.AM` names against
+   `DATA_BASE = C:\phpserver\www\MaktabaJibreelAllBooksSearch`.
+2. **Anchor variants found in that folder** (local `anchor_re` handles all):
+   - standard `href="…"` lines (data/dataRef/All/deoband/jtr)
+   - **single-quoted** `href='file://D:/soft/MaktabaJibreel/PDF/…'` (13 category files)
+   - **BOM-prefixed lines** (`\ufeff` at line start — data.AM line 1, ~3,700 lines in All/deoband)
+3. `data.AM` there is already 100% covered by the shared cache (2 stragglers in chunks).
+4. **Round-2 manifest is FROZEN**: `gemini_tasks/manifest.jsonl`, ids 1–674,993,
+   844 task files × 800 sentences (union remaining after dedup across all 18).
+   The old round-1 fiqh manifest is archived at
+   `gemini_results/manifest_fiqh_round1.jsonl`.
+5. The 4 workflows split: see `gemini_tasks/ASSIGNMENT.md`.
+6. Progress check without touching anything: `python make_gemini_chunks.py --dry-run`.
+7. Bilingual outputs per corpus (after 0 remaining):
+   `python finish_translation.py --input <abs path to corpus> --output <dest>_bilingual.AM`
+   — the local writer preserves BOM and each file's original quote style.
+8. **Do not modify anything in the app repo** (index.html etc.) — this repo
+   only reads its corpora.
