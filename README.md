@@ -52,7 +52,7 @@ Each line is a self-contained, hyperlinkable entry:
 
 | Component | Meaning |
 |---|---|
-| `href="../PDF/BOOK.pdf#page=N"` | Direct link to the exact page in the source PDF |
+| `href="../PDF/BOOK.pdf#page=N"` | Direct link to the exact page in the source PDF (PDFs are hosted on Google Drive — see **Source PDFs** below) |
 | `تعارف` | Urdu topic / sentence |
 | `قتل ناحق صفحہ: 7` | Source book title + page number (Urdu) |
 | `Introduction : Unjustified killing` | English translation (after the `\|` separator) |
@@ -76,6 +76,20 @@ original book.
 | `merge_gemini_results.py` | Merges returned translations into the cache |
 | `gemini_tasks/` | Task chunking manifest + prompt template |
 | `gemini_results/` | Archived raw translation batches (provenance) |
+
+### 📚 Source PDFs
+
+The **620 source book PDFs** referenced by every entry's
+`href="../PDF/BOOK.pdf#page=N"` anchor are **not bundled in this
+repository** (they are gigabytes of book scans). They are hosted in a
+public Google Drive folder:
+
+➡️ **[Source PDFs — Google Drive folder](https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh)**
+
+If you download that Drive folder as a sibling `PDF/` directory next to
+the corpus files, the relative page anchors resolve directly — e.g.
+opening `../PDF/QATL_E_NA_HAQ.pdf#page=7` jumps to the exact page an
+entry was taken from.
 
 ---
 

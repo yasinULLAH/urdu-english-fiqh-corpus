@@ -37,6 +37,10 @@ Each `data_bilingual.AM` line:
 ```html
 <a href="../PDF/BOOK.pdf#page=N">urdu_topic : book_title صفحہ: N | English translation</a>
 ```
+The `../PDF/…` anchors reference the **source book PDFs**, which are NOT in
+this repository — they live in a public Google Drive folder:
+https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh
+(downloading it as a sibling `PDF/` directory makes the relative anchors work).
 The cache (`pdf_gtrans_cache.jsonl`) is keyed on the **parsed, normalized
 Urdu segment** (anchor regex → `' | '` / `' : '` split → HTML-unescape →
 ≥2 Urdu chars), NOT the raw line. Cache lines are JSON **arrays only** —

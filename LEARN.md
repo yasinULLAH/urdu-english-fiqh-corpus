@@ -16,6 +16,11 @@ source PDF page. The deliverable is `data_bilingual.AM` (~59 MB).
 unless explicitly asked.** The pipeline scripts are kept for future reuse
 (e.g., a new batch of books), not because anything is pending.
 
+**Source PDFs are NOT in this repo.** The 620 source book PDFs behind the
+`../PDF/BOOK.pdf#page=N` anchors are hosted in a public Google Drive folder:
+https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh
+(downloading it as a sibling `PDF/` directory makes the relative anchors work).
+
 ## 2. Critical invariants — breaking these = silent corruption
 
 ### 2.1 Cache format is LIST-only
