@@ -1,3 +1,5 @@
 ﻿__pycache__/
 *.pyc
 gemini_tasks/task_*.jsonl
+gemini_multilang_tasks/task_*.jsonl
+gemini_multilang_tasks/manifest_ru_ar.jsonl
