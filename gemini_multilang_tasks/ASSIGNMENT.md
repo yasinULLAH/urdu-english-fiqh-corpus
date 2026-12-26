@@ -25,4 +25,11 @@ All 30 files are created using deterministic round-robin striding over length-so
 
 - Keep `gemini_multilang_tasks/task_*.jsonl` and `manifest_ru_ar.jsonl` local (gitignored) — only `PROMPT.txt` and `ASSIGNMENT.md` are tracked in Git.
 - Never alter `task_*.jsonl` or `manifest_ru_ar.jsonl` while batches are in flight (`id`s are frozen per snapshot).
-- Note that Round 2 `task_001` (`164,890` entries) is still in flight; once it arrives and merges, we can run a quick delta task for just those remaining entries.
+- Note that Round 2 `task_001` (`164,890` entries) is now **complete and packed** into the delta pack below (`task_31.jsonl`–`task_40.jsonl`).
+
+## Delta Pack — Final Round 2 `task_001` Entries (`task_31` – `task_40`)
+
+Frozen delta manifest: `manifest_ru_ar_delta_31_40.jsonl` (`164,890` entries, `13.95 MB`, ids `709,042`–`873,931`), keeping `task_01`–`task_30` and `manifest_ru_ar.jsonl` untouched while in flight.
+
+- **10 balanced files** (`16,489` rows / `1.39–1.40 MB` each) — fits a single Gemini web Task session with `PROMPT.txt` using the same `"continue"` checkpoint loop.
+- Combined coverage: `709,041` + `164,890` = **`873,931`** unique entries (`0` overlap, `0` gaps).

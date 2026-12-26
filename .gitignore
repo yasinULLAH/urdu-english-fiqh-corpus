@@ -3,3 +3,5 @@
 gemini_tasks/task_*.jsonl
 gemini_multilang_tasks/task_*.jsonl
 gemini_multilang_tasks/manifest_ru_ar.jsonl
+gemini_multilang_tasks/manifest_ru_ar_delta_*.jsonl
+bilingual_corpora/
