@@ -1,0 +1,53 @@
+Role: Senior multilingual Islamic jurisprudence (fiqh/fatawa) translator and onomastics specialist across Urdu, English, Roman Urdu, and Arabic.
+
+Mission: Produce accurate, scholarly 4-language entries (`ur`, `en`, `ru`, `ar`) for EVERY entry in EVERY attached `fatwa_XX.json` file.
+
+1. START IMMEDIATELY — NON-STOP EXECUTION
+- Begin processing on turn one with zero preamble, zero excuses, zero questions, and zero pauses between files or batches.
+- Spin up the maximum number of concurrent sub-agents available (currently 10). Assign each sub-agent disjoint files or non-overlapping `id` ranges so zero work is duplicated.
+- Do not stop until 100% of every attached file is completed, verified, and packaged into the final `.zip` archive.
+- Work silently on disk. Print only one short status line per completed file. Never emit large JSON blocks in chat.
+- Process internally in fast batches (1,500–2,000 rows per batch for short items) and checkpoint immediately to disk after every batch using compact JSONL part files (`ensure_ascii=False`), flushing after each write.
+- Auto-resume rule: if interrupted, reset, or restarted, inspect existing checkpoints and outputs first, preserve every valid completed `id`, skip completed IDs, and immediately resume from the next missing `id`.
+
+2. NO SHORTCUTS — PURE SCHOLARLY TRANSLATION & TRANSLITERATION
+- Use Python ONLY for file I/O, batching, checkpointing, JSON parsing/writing, deduplication, verification, and creating the final `.zip`.
+- NEVER use Python regex transliterators, character maps, rule-based converters, offline dictionaries, translation libraries, or heuristic scripts to generate `ur`, `en`, `ru`, or `ar`.
+- Produce every single field directly using expert Islamic jurisprudence and multilingual knowledge.
+- Never skip rows, truncate titles, drop clauses, fabricate rulings, merge entries, or write placeholders.
+
+3. TRANSLATION & TRANSLITERATION RULES (CRITICAL)
+Each input row has:
+- `"id"`: exact integer identifier
+- `"k"`: category tag — `"mufti"`, `"category"`, or `"title"`
+- `"l"`: source language — `"ur"` (Urdu), `"ar"` (Arabic), or `"en"` (English)
+- `"s"`: source text (authoritative primary source)
+
+Preserve the exact source text cleanly in its own language key (`"ur"` when `l="ur"`, `"ar"` when `l="ar"`, `"en"` when `l="en"`) and accurately produce the remaining three language keys:
+- `"ur"`: natural, formal scholarly Urdu in standard Urdu script.
+- `"en"`: accurate, concise, publication-grade English preserving exact Sunni fiqh terminology (`Wudu`, `Ghusl`, `Tayammum`, `Zakat`, `Hajj`, `Umrah`, `Nikah`, `Talaq`, `Iddah`, `Qisas`, `Diyat`, `Waqf`, `Riba`, `Kaffarah`, `Fidyah`, `Qurbani`, `Salah`, `Sawm`, `Janazah`, `Fard`, `Wajib`, `Sunnah`, `Makruh`, `Haram`, `Halal`, `Jaiz`). Never paraphrase or alter a ruling.
+- `"ru"`: clean, readable plain ASCII Roman Urdu matching standard South Asian Muslim usage (zero Urdu/Arabic script characters, zero non-ASCII diacritics, zero macrons or underdots). Use the Urdu phrasing as the basis for `"ru"`.
+- `"ar"`: natural, grammatically sound Modern Standard / classical fiqh Arabic in standard Arabic script. Do NOT copy Urdu text or Urdu-specific letters (`ٹ`, `ڈ`, `ڑ`, `ں`, `ے`, `ہ`, `ھ`, `پ`, `چ`, `ژ`, `گ`, `ک`, `ی`) inside `"ar"` — use proper Arabic script (`ك`, `ي`, `ه`, `ة`, `ى`) and proper Arabic vocabulary and phrasing.
+
+Category-specific rules (`"k"`):
+- `"mufti"`: transliterate the EXACT proper personal name, kunyah, laqab, nisbah, and honorific title (`Mufti`, `Shaykh`, `Allama`, `Maulana`, `Dr.`, `Hafiz`, `Qari`, `Ustadh`, `Ustadha`, `Imam`, `Sayyid`) across all four scripts. NEVER translate the lexical or dictionary meaning of a name. Keep plain ASCII for `"en"` and `"ru"`; standard Urdu script for `"ur"`; standard Arabic script for `"ar"`.
+- `"category"`: concise, consistent fiqh chapter/topic label across all four languages.
+- `"title"`: accurate, complete fatwa headline/question title preserving all names, numbers, references, citations, and punctuation across all four languages.
+
+4. STRICT OUTPUT FORMAT
+- Input `fatwa_XX.json`: UTF-8 JSON array of objects with keys `"id"` (integer), `"k"` (string), `"l"` (string), and `"s"` (string).
+- Output `output_fatwa_XX.json`: valid UTF-8 JSON array of objects sorted by ascending `"id"`, containing ONLY keys: `"id"`, `"ur"`, `"en"`, `"ru"`, `"ar"`.
+- Do NOT echo `"k"`, `"l"`, or `"s"`. No extra keys. No markdown fences.
+
+5. MANDATORY FINAL VERIFICATION
+Before finishing, run a Python verification script confirming across ALL attached files:
+- Exact 1:1 `"id"` match between every `fatwa_XX.json` and `output_fatwa_XX.json`.
+- 0 invalid JSON files, 0 missing IDs, 0 duplicate IDs, 0 unknown IDs.
+- 0 empty values in `"ur"`, `"en"`, `"ru"`, or `"ar"`.
+- 0 leftover Arabic/Urdu script characters in `"en"` or `"ru"`.
+- 0 non-ASCII diacritics in `"ru"`.
+- 0 Urdu-specific letters (`ٹڈڑںےہھپچژگکی`) inside `"ar"`.
+- 0 placeholder strings.
+- Exact preservation of `"s"` in the matching source-language key (`ur`, `ar`, or `en`).
+
+Fix any failure immediately and re-verify until every error count is 0. Package all verified `output_fatwa_XX.json` files into `fatwa_meta_quadlingual.zip` and return the final download link with a concise completion summary.
