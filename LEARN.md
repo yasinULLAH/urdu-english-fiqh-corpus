@@ -13,6 +13,7 @@
 | **Round 1** | Fiqh corpus (`data.AM` → `data_bilingual.AM`, 620 books, 221,900 lines) | ~199,000 | **0** | `data_bilingual.AM` (read-only) |
 | **Round 2** | All 18 MaktabaJibreel corpora (**2,447,872** lines) Urdu → English | **873,931** | **0** | `cache_parts/` + Release `r2-complete` / `quadlingual-complete` |
 | **Round 3** | All **873,931** unique entries + Roman Urdu (`ru`) + Arabic (`ar`) | **873,931** | **0** | `ru_ar_cache_parts/` + Release `quadlingual-complete` |
+| **Round 4** | Rijal ul Hadith exact English name transliterations (`profiles`, `edges`, `quotes`, `data.AM` USD) | **68,909** | **0** | `gemini_rijal_tasks/rijal_names_en_*.json` + `RijalUlHadith` `rijal_ar/names_en.json.gz` (not yet in a GitHub Release/Kaggle/GDrive release bundle) |
 
 - **Source PDFs** for Round 1 fiqh anchors (`../PDF/BOOK.pdf#page=N`) live on Google Drive:
   https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh
@@ -27,7 +28,7 @@
 - `pdf_gtrans_cache.jsonl`: `["urdu", "english"]` (`k, v = json.loads(line)`). Dict lines silently corrupt loading.
 - `ru_ar_cache.jsonl`: `["urdu", "roman_urdu", "arabic"]`.
 - `quadlingual_cache.jsonl`: `["urdu", "english", "roman_urdu", "arabic"]`.
-- Full local caches (`>100 MB`) are NOT committed directly to Git (avoids Git LFS quota). Their exact byte-for-byte splits live in `cache_parts/` and `ru_ar_cache_parts/` (append-only ≤35 MiB files) and full single-file downloads live on **GitHub Releases**.
+- Full local caches (`>100 MB`: `pdf_gtrans_cache.jsonl`, `ru_ar_cache.jsonl`, `quadlingual_cache.jsonl`) are **untracked and gitignored** (avoids Git LFS quota). Their exact byte-for-byte splits live in `cache_parts/` and `ru_ar_cache_parts/` (append-only ≤35 MiB files) and full single-file downloads live on **GitHub Releases**.
 
 ### 2.2 Cache keys are PARSED text, not raw lines
 Keys are extracted via `anchor_re` (BOM-safe, accepts both `href="..."` and `href='...'`), split on `' | '` and `' : '`, `html.unescape`d, and filtered to ≥2 Urdu characters.

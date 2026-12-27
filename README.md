@@ -33,6 +33,7 @@ Every single entry stays linked to its authoritative original Urdu source.
 | **Round 1 — Fiqh Corpus** | 221,900 bilingual Urdu–English entries across 620 classical & contemporary fiqh books (`data.AM` / `data_bilingual.AM`) | ✅ Complete (0 missing) |
 | **Round 2 — All-Books English Expansion** | Expanded across all 18 MaktabaJibreel corpora (**2,447,872** lines, **674,993** new unique Urdu→English entries) | ✅ Complete — Dec 2026 (0 missing) |
 | **Round 3 — Roman Urdu + Arabic Expansion** | Added faithful Roman Urdu transliteration + classical Arabic translation to all **873,931** unique entries | ✅ Complete — Dec 2026 (0 missing) |
+| **Round 4 — Rijal ul Hadith English Names** | Exact scholarly English transliteration (plain ASCII, names only) for **68,909** unique Arabic narrator, lineage, kunyah, laqab, nasab, place, edge, scholar & `data.AM` USD entries; integrated into `RijalUlHadith` | ✅ Complete — Dec 2026 (0 missing; on GitHub `main`, pending separate Release/Kaggle/GDrive sync) |
 
 ---
 
@@ -118,8 +119,10 @@ cat ru_ar_cache_parts/ru_ar_cache_part_*.jsonl > ru_ar_cache.jsonl
 | `finish_translation_multi.py` | Multi-engine browser translation pipeline (retained for reuse) |
 | `make_gemini_chunks.py` | Multi-corpus task chunker + `--dry-run` coverage checker |
 | `merge_gemini_results.py` | Batch result merger |
-| `gemini_tasks/` | Round 2 frozen manifest (`674,993` rows) & prompt template |
-| `gemini_multilang_tasks/` | Round 3 prompt & assignment notes |
+| `gemini_tasks/` | Round 2 frozen manifest (`674,993` rows) & concise non-stop prompt |
+| `gemini_multilang_tasks/` | Round 3 concise prompt (`PROMPT.txt` incl. max 10 sub-agents & anti-shortcut rules) & assignment notes |
+| `make_rijal_chunks.py` | Round 4 read-only Rijal ul Hadith extractor & 30-file JSON chunker (`C:\phpserver\www\RijalUlHadith`) |
+| `gemini_rijal_tasks/` | Round 4 frozen manifest (`68,909` rows), verified merged outputs (`rijal_names_en_all.json`, `rijal_names_en_map.json`), concise prompt & assignment notes (`rijal_01.json`–`rijal_30.json` gitignored) |
 | `kaggle/` | Kaggle dataset metadata & dataset card |
 | `.github/workflows/sync_releases.yml` | Incremental CI sync to Google Drive (`rclone`) and Kaggle CLI |
 

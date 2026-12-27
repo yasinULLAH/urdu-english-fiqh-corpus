@@ -14,13 +14,14 @@ Every corpus line links back to its source PDF page or reference URL.
 - **Google Drive Mirror:** `gdrive:urdu-english-fiqh-corpus/` (via `rclone`)
 - **Source PDFs (620 Round 1 fiqh books):** `https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh`
 
-## 2. Completion Status — ALL 3 ROUNDS 100% DONE (0 Missing)
+## 2. Completion Status — ALL 4 ROUNDS 100% DONE (0 Missing)
 
 | Round | Scope | Unique Entries | Missing | Deliverable |
 |---|---|---:|---:|---|
 | **Round 1** | Fiqh corpus (`data.AM` → `data_bilingual.AM`, 620 books, 221,900 lines) | ~199,000 | **0** | `data_bilingual.AM` (read-only) |
 | **Round 2** | All 18 MaktabaJibreel corpora Urdu → English (2,447,872 lines) | **873,931** | **0** | `cache_parts/` + Releases `r2-complete`, `quadlingual-complete` |
 | **Round 3** | All 873,931 unique entries + Roman Urdu (`ru`) + Arabic (`ar`) | **873,931** | **0** | `ru_ar_cache_parts/` + Release `quadlingual-complete` |
+| **Round 4** | Rijal ul Hadith exact English name transliterations (`profiles`, `edges`, `quotes`, `data.AM` USD) | **68,909** | **0** | `gemini_rijal_tasks/rijal_names_en_*.json` + `RijalUlHadith` `rijal_ar/names_en.json.gz` (commit `16735b4`; not yet in a GitHub Release/Kaggle/GDrive release bundle) |
 
 **Compressed GitHub Release (`quadlingual-complete`, 1.98 GB raw → 482.84 MB total, deflate level 9):**
 - `quadlingual_cache.jsonl.zip` (76.75 MB; 216.23 MB raw) — `["ur", "en", "ru", "ar"]`
@@ -37,14 +38,16 @@ Every corpus line links back to its source PDF page or reference URL.
 | `data_bilingual.AM`, `data.AM` | Original Round 1 fiqh deliverables (read-only). |
 | `cache_parts/` | Append-only ≤35 MiB parts matching `pdf_gtrans_cache.jsonl` byte-for-byte. |
 | `ru_ar_cache_parts/` | Append-only ≤35 MiB parts matching `ru_ar_cache.jsonl` byte-for-byte. |
-| `pdf_gtrans_cache.jsonl`, `ru_ar_cache.jsonl`, `quadlingual_cache.jsonl` | Full local caches (>100 MB; kept unstaged locally, published compressed on **GitHub Releases** to avoid LFS quota). |
+| `pdf_gtrans_cache.jsonl`, `ru_ar_cache.jsonl`, `quadlingual_cache.jsonl` | Full local caches (>100 MB; untracked & gitignored locally, reconstructed from split parts or published compressed on **GitHub Releases** to avoid LFS quota). |
 | `bilingual_corpora/`, `quadlingual_corpora/`, `release_assets/` | Generated 18 `.AM` corpora & compressed release zips (gitignored locally). |
 | `finish_translation.py` | Cache loader + BOM/single-quote-safe `.AM` writer (`--output` defaults to `data_final.AM`, always pass explicitly). |
 | `finish_translation_multi.py` | Multi-engine browser pipeline (retained for reuse; exclude `yandex` in batch mode; note duplicate `ui_call` shadows keyboard fallback). |
 | `make_gemini_chunks.py` | Multi-corpus task chunker + `--dry-run` coverage checker (reads `C:\phpserver\www\MaktabaJibreelAllBooksSearch` read-only). |
+| `make_rijal_chunks.py` | Rijal ul Hadith 30-file JSON chunker (reads `C:\phpserver\www\RijalUlHadith` read-only). |
 | `merge_gemini_results.py` | Batch result merger. |
-| `gemini_tasks/` | Round 2 frozen manifest (`674,993` rows) & prompt template. |
-| `gemini_multilang_tasks/` | Round 3 prompt (`PROMPT.txt` incl. parallel sub-agents & anti-shortcut rules) & assignment notes. |
+| `gemini_tasks/` | Round 2 frozen manifest (`674,993` rows) & concise non-stop prompt. |
+| `gemini_multilang_tasks/` | Round 3 concise prompt (`PROMPT.txt` incl. parallel sub-agents & anti-shortcut rules) & assignment notes. |
+| `gemini_rijal_tasks/` | Round 4 frozen manifest (`68,909` rows), verified merged outputs (`rijal_names_en_all.json`, `rijal_names_en_map.json`), concise prompt & assignment notes (`rijal_01.json`–`rijal_30.json` gitignored). |
 | `kaggle/` | `dataset-metadata.json` & public `README.md`. |
 | `.github/workflows/sync_releases.yml` | Incremental CI sync to Google Drive (`rclone`) and Kaggle CLI. |
 | `LEARN.md` | Detailed technical invariants & troubleshooting log. |
