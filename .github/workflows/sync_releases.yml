@@ -156,31 +156,58 @@ jobs:
           with open(meta_path, 'r', encoding='utf-8') as f:
               dataset_id = json.load(f)['id']
 
-          rel = json.loads(subprocess.check_output(
-              ['gh', 'api', f'repos/{repo}/releases/latest'], text=True
+          releases = json.loads(subprocess.check_output(
+              ['gh', 'api', f'repos/{repo}/releases?per_page=50'], text=True
           ))
-          tag = rel['tag_name']
-          assets = rel.get('assets', [])
-          if not assets:
-              print(f'Latest release {tag} has no assets; skipping Kaggle sync.')
+          canonical = [
+              r for r in releases
+              if not r.get('draft') and not r.get('prerelease') and r.get('assets')
+          ]
+          canonical.sort(key=lambda r: r.get('published_at') or r.get('created_at') or '')
+          if not canonical:
+              print('No published non-prerelease releases with assets; skipping Kaggle sync.')
+              raise SystemExit(0)
+
+          zip_assets = {}
+          sum_sources = []
+          for r in canonical:
+              t = r['tag_name']
+              for a in r['assets']:
+                  nm = a['name']
+                  if nm.endswith('.zip'):
+                      zip_assets[nm] = (t, a)
+                  elif nm == 'SHA256SUMS.txt':
+                      sum_sources.append((t, a))
+
+          latest_tag = canonical[-1]['tag_name']
+          if not zip_assets:
+              print('No .zip release assets found; skipping Kaggle sync.')
               raise SystemExit(0)
 
           with tempfile.TemporaryDirectory() as tmp:
-              has_sums = any(a['name'] == 'SHA256SUMS.txt' for a in assets)
-              sums_text = ''
-              if has_sums:
+              merged_sums = {}
+              for idx, (t, _a) in enumerate(sum_sources):
+                  sdir = os.path.join(tmp, f'sums_{idx}')
+                  os.makedirs(sdir, exist_ok=True)
                   subprocess.check_call([
-                      'gh', 'release', 'download', tag,
-                      '-p', 'SHA256SUMS.txt', '-D', tmp, '--repo', repo
+                      'gh', 'release', 'download', t,
+                      '-p', 'SHA256SUMS.txt', '-D', sdir, '--repo', repo
                   ])
-                  with open(os.path.join(tmp, 'SHA256SUMS.txt'), 'r', encoding='utf-8') as f:
-                      sums_text = f.read()
+                  with open(os.path.join(sdir, 'SHA256SUMS.txt'), 'r', encoding='utf-8') as f:
+                      for line in f:
+                          line = line.strip()
+                          if not line:
+                              continue
+                          parts = line.split(None, 1)
+                          if len(parts) == 2 and parts[1].strip() in zip_assets:
+                              merged_sums[parts[1].strip()] = parts[0].strip()
+              sums_text = ''.join(f'{merged_sums[k]}  {k}\n' for k in sorted(merged_sums))
 
               asset_sig = '\n'.join(
-                  f"{a['name']}:{a['size']}" for a in sorted(assets, key=lambda x: x['name'])
+                  f'{nm}:{zip_assets[nm][1]["size"]}' for nm in sorted(zip_assets)
               )
               sig_hash = hashlib.sha256()
-              sig_hash.update(tag.encode('utf-8'))
+              sig_hash.update(latest_tag.encode('utf-8'))
               sig_hash.update(asset_sig.encode('utf-8'))
               sig_hash.update(sums_text.encode('utf-8'))
               for p in [meta_path, 'kaggle/README.md', 'LICENSE']:
@@ -188,7 +215,7 @@ jobs:
                       with open(p, 'rb') as f:
                           sig_hash.update(f.read())
               signature = sig_hash.hexdigest()
-              print(f'Latest release: {tag} | Sync signature: {signature}')
+              print(f'Latest release: {latest_tag} | Zips: {len(zip_assets)} | Sync signature: {signature}')
 
               exists_proc = subprocess.run(
                   ['kaggle', 'datasets', 'status', dataset_id],
@@ -212,18 +239,22 @@ jobs:
 
               stage = os.path.join(tmp, 'stage')
               os.makedirs(stage, exist_ok=True)
-              for a in assets:
+              for nm in sorted(zip_assets):
+                  t, _a = zip_assets[nm]
                   subprocess.check_call([
-                      'gh', 'release', 'download', tag,
-                      '-p', a['name'], '-D', stage, '--repo', repo
+                      'gh', 'release', 'download', t,
+                      '-p', nm, '-D', stage, '--repo', repo
                   ])
+              if sums_text:
+                  with open(os.path.join(stage, 'SHA256SUMS.txt'), 'w', encoding='utf-8') as sf:
+                      sf.write(sums_text)
               shutil.copy2(meta_path, os.path.join(stage, 'dataset-metadata.json'))
               if os.path.exists('kaggle/README.md'):
                   shutil.copy2('kaggle/README.md', os.path.join(stage, 'README.md'))
               if os.path.exists('LICENSE'):
                   shutil.copy2('LICENSE', os.path.join(stage, 'LICENSE'))
               with open(os.path.join(stage, 'SYNC_STATE.txt'), 'w', encoding='utf-8') as sf:
-                  sf.write(f'{signature}\nrelease={tag}\n')
+                  sf.write(f'{signature}\nrelease={latest_tag}\n')
 
               if not dataset_exists:
                   print(f'Creating Kaggle dataset {dataset_id}...')
@@ -231,10 +262,10 @@ jobs:
                       'kaggle', 'datasets', 'create', '-p', stage, '--dir-mode', 'zip', '--public'
                   ])
               else:
-                  print(f'Updating Kaggle dataset {dataset_id} to {tag}...')
+                  print(f'Updating Kaggle dataset {dataset_id} to {latest_tag} ({len(zip_assets)} zip assets)...')
                   subprocess.check_call([
                       'kaggle', 'datasets', 'version', '-p', stage,
-                      '-m', f'Sync {tag} ({signature[:10]})', '--dir-mode', 'zip'
+                      '-m', f'Sync {latest_tag} ({signature[:10]})', '--dir-mode', 'zip'
                   ])
           PY
 

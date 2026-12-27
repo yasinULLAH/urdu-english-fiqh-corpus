@@ -21,7 +21,7 @@ Every corpus line links back to its source PDF page or reference URL.
 | **Round 1** | Fiqh corpus (`data.AM` → `data_bilingual.AM`, 620 books, 221,900 lines) | ~199,000 | **0** | `data_bilingual.AM` (read-only) |
 | **Round 2** | All 18 MaktabaJibreel corpora Urdu → English (2,447,872 lines) | **873,931** | **0** | `cache_parts/` + Releases `r2-complete`, `quadlingual-complete` |
 | **Round 3** | All 873,931 unique entries + Roman Urdu (`ru`) + Arabic (`ar`) | **873,931** | **0** | `ru_ar_cache_parts/` + Release `quadlingual-complete` |
-| **Round 4** | Rijal ul Hadith exact English name transliterations (`profiles`, `edges`, `quotes`, `data.AM` USD) | **68,909** | **0** | `gemini_rijal_tasks/rijal_names_en_*.json` + `RijalUlHadith` `rijal_ar/names_en.json.gz` (commit `16735b4`; not yet in a GitHub Release/Kaggle/GDrive release bundle) |
+| **Round 4** | Rijal ul Hadith exact English name transliterations (`profiles`, `edges`, `quotes`, `data.AM` USD) | **68,909** | **0** | `gemini_rijal_tasks/rijal_names_en_*.json` + `RijalUlHadith` `rijal_ar/names_en.json.gz` (commit `16735b4`) + `rijal_names_en_68909.zip` on Release `quadlingual-complete` |
 
 **Compressed GitHub Release (`quadlingual-complete`, 1.98 GB raw → 482.84 MB total, deflate level 9):**
 - `quadlingual_cache.jsonl.zip` (76.75 MB; 216.23 MB raw) — `["ur", "en", "ru", "ar"]`

@@ -13,7 +13,7 @@
 | **Round 1** | Fiqh corpus (`data.AM` → `data_bilingual.AM`, 620 books, 221,900 lines) | ~199,000 | **0** | `data_bilingual.AM` (read-only) |
 | **Round 2** | All 18 MaktabaJibreel corpora (**2,447,872** lines) Urdu → English | **873,931** | **0** | `cache_parts/` + Release `r2-complete` / `quadlingual-complete` |
 | **Round 3** | All **873,931** unique entries + Roman Urdu (`ru`) + Arabic (`ar`) | **873,931** | **0** | `ru_ar_cache_parts/` + Release `quadlingual-complete` |
-| **Round 4** | Rijal ul Hadith exact English name transliterations (`profiles`, `edges`, `quotes`, `data.AM` USD) | **68,909** | **0** | `gemini_rijal_tasks/rijal_names_en_*.json` + `RijalUlHadith` `rijal_ar/names_en.json.gz` (not yet in a GitHub Release/Kaggle/GDrive release bundle) |
+| **Round 4** | Rijal ul Hadith exact English name transliterations (`profiles`, `edges`, `quotes`, `data.AM` USD) | **68,909** | **0** | `gemini_rijal_tasks/rijal_names_en_*.json` + `RijalUlHadith` `rijal_ar/names_en.json.gz` + `rijal_names_en_68909.zip` on Release `quadlingual-complete` |
 
 - **Source PDFs** for Round 1 fiqh anchors (`../PDF/BOOK.pdf#page=N`) live on Google Drive:
   https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh
@@ -82,7 +82,7 @@ Expected after Round 2 completion: `+0 new` on all 18 corpora, `Remaining unique
 2. `python make_gemini_chunks.py --dry-run` → check if any new untranslated Urdu strings appeared.
 3. Generate tasks, translate with content verification, append to `pdf_gtrans_cache.jsonl` + `cache_parts/` (and `ru_ar_cache.jsonl` + `ru_ar_cache_parts/` for `ru`/`ar`).
 4. Rebuild `quadlingual_cache.jsonl`, `bilingual_corpora/`, `quadlingual_corpora/`, zips, and `SHA256SUMS.txt`.
-5. Publish a new **GitHub Release** — GitHub Actions automatically syncs only the new/changed files to Google Drive and Kaggle!
+5. Publish a new **GitHub Release** containing **only the new compressed `.zip` asset(s)** (no need to re-upload old corpora from your PC) — `.github/workflows/sync_releases.yml` automatically copies only new/changed assets to Google Drive and aggregates all `.zip` assets across non-prerelease releases (with merged `SHA256SUMS.txt`) into Kaggle in the cloud!
 
 ---
 

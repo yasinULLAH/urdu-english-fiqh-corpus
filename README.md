@@ -33,7 +33,7 @@ Every single entry stays linked to its authoritative original Urdu source.
 | **Round 1 — Fiqh Corpus** | 221,900 bilingual Urdu–English entries across 620 classical & contemporary fiqh books (`data.AM` / `data_bilingual.AM`) | ✅ Complete (0 missing) |
 | **Round 2 — All-Books English Expansion** | Expanded across all 18 MaktabaJibreel corpora (**2,447,872** lines, **674,993** new unique Urdu→English entries) | ✅ Complete — Dec 2026 (0 missing) |
 | **Round 3 — Roman Urdu + Arabic Expansion** | Added faithful Roman Urdu transliteration + classical Arabic translation to all **873,931** unique entries | ✅ Complete — Dec 2026 (0 missing) |
-| **Round 4 — Rijal ul Hadith English Names** | Exact scholarly English transliteration (plain ASCII, names only) for **68,909** unique Arabic narrator, lineage, kunyah, laqab, nasab, place, edge, scholar & `data.AM` USD entries; integrated into `RijalUlHadith` | ✅ Complete — Dec 2026 (0 missing; on GitHub `main`, pending separate Release/Kaggle/GDrive sync) |
+| **Round 4 — Rijal ul Hadith English Names** | Exact scholarly English transliteration (plain ASCII, names only) for **68,909** unique Arabic narrator, lineage, kunyah, laqab, nasab, place, edge, scholar & `data.AM` USD entries; integrated into `RijalUlHadith` | ✅ Complete — Dec 2026 (0 missing; published as `rijal_names_en_68909.zip` on `quadlingual-complete`) |
 
 ---
 
