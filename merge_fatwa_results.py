@@ -7,8 +7,11 @@ from pathlib import Path
 
 MANIFEST_PATH = Path("gemini_fatwa_tasks/manifest_fatwa.json")
 MERGED_PATH = Path("gemini_fatwa_tasks/fatwa_meta_merged.jsonl")
+PARTS_DIR = Path("gemini_fatwa_tasks/parts")
 RESULTS_DIRS = (Path("results"), Path("result"))
 CHUNKS_DIR = Path("gemini_fatwa_tasks")
+NUM_CHUNKS = 50
+GROUP_SIZE = 5
 
 AR_UR_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
 URDU_ONLY_RE = re.compile(r"[ٹڈڑںےہھپچژگکی]")
@@ -71,19 +74,31 @@ def validate_record(r, manifest):
 
 def load_existing(path, manifest):
     records = {}
-    if not path.exists():
-        return records
-    with path.open("r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            r = json.loads(line)
-            parsed, err = validate_record(r, manifest)
-            if err:
-                raise RuntimeError(f"existing merged row invalid: {err} {r.get('id')}")
-            rid, vals = parsed
-            records[rid] = vals
+    if path.exists():
+        with path.open("r", encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                r = json.loads(line)
+                parsed, err = validate_record(r, manifest)
+                if err:
+                    raise RuntimeError(f"existing merged row invalid: {err} {r.get('id')}")
+                rid, vals = parsed
+                records[rid] = vals
+    elif PARTS_DIR.exists():
+        for pf in sorted(PARTS_DIR.glob("fatwa_meta_*.jsonl")):
+            with pf.open("r", encoding="utf-8") as f:
+                for line in f:
+                    line = line.strip()
+                    if not line:
+                        continue
+                    r = json.loads(line)
+                    parsed, err = validate_record(r, manifest)
+                    if err:
+                        raise RuntimeError(f"existing part row invalid: {pf.name} {err} {r.get('id')}")
+                    rid, vals = parsed
+                    records[rid] = vals
     return records
 
 
@@ -95,6 +110,33 @@ def save_merged(path, records):
             obj = {"id": rid, "ur": ur, "en": en, "ru": ru, "ar": ar}
             f.write(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
     tmp.replace(path)
+
+
+def save_parts(parts_dir, records):
+    parts_dir.mkdir(parents=True, exist_ok=True)
+    grouped = {}
+    for rid in sorted(records.keys()):
+        chunk_idx = ((rid - 1) % NUM_CHUNKS) + 1
+        g_start = ((chunk_idx - 1) // GROUP_SIZE) * GROUP_SIZE + 1
+        g_end = min(g_start + GROUP_SIZE - 1, NUM_CHUNKS)
+        grouped.setdefault((g_start, g_end), []).append(rid)
+
+    written = []
+    for (g_start, g_end), ids in sorted(grouped.items()):
+        pf = parts_dir / f"fatwa_meta_{g_start:02d}_{g_end:02d}.jsonl"
+        lines = []
+        for rid in ids:
+            ur, en, ru, ar = records[rid]
+            obj = {"id": rid, "ur": ur, "en": en, "ru": ru, "ar": ar}
+            lines.append(json.dumps(obj, ensure_ascii=False, separators=(",", ":")) + "\n")
+        payload = "".join(lines).encode("utf-8")
+        if pf.exists() and pf.read_bytes() == payload:
+            continue
+        tmp = pf.with_suffix(pf.suffix + ".tmp")
+        tmp.write_bytes(payload)
+        tmp.replace(pf)
+        written.append((pf.name, len(ids), len(payload)))
+    return written
 
 
 def merge(clean_results=False):
@@ -154,6 +196,7 @@ def merge(clean_results=False):
             clean_zips.append(zp)
 
     save_merged(MERGED_PATH, records)
+    parts_written = save_parts(PARTS_DIR, records)
     verified = load_existing(MERGED_PATH, manifest)
     if len(verified) != len(records):
         raise RuntimeError(f"verification count mismatch: {len(verified)} != {len(records)}")
@@ -161,6 +204,10 @@ def merge(clean_results=False):
     print(f"manifest={len(manifest):,} existing={initial_count:,} added={added:,} total_merged={len(records):,} ({len(records)*100/len(manifest):.2f}%)")
     print(f"dupes={dupes:,} conflicts={conflicts} errors={dict(errors)} ar_ur_en_verbatim={ar_ur_en_src_ok} urdu_ar_src_verbatim={urdu_ar_src_ok}")
     print(f"merged_bytes={MERGED_PATH.stat().st_size:,}")
+    if parts_written:
+        print("parts_updated:")
+        for pname, pcnt, pbytes in parts_written:
+            print(f"  {pname}: {pcnt:,} rows ({pbytes/1024/1024:.2f} MiB)")
     for name, zv, ze, zc in zip_stats:
         print(f"  zip {name}: unique_valid={zv:,} errors={ze} conflicts={zc}")
 
