@@ -1,6 +1,10 @@
-# Round 5 — Islamic Fatwa Corpus Metadata (`ur`, `en`, `ru`, `ar`)
+# Round 5 — Islamic Fatwa Corpus Metadata (`ur`, `en`, `ru`, `ar`) — ✅ COMPLETE (100.00%, 0 Missing)
 
-## Scope
+## Scope & Completion
+- **Status:** **100.00% complete** — `540,053 / 540,053` generated entries verified (`0` missing, `0` errors, `0` conflicts) + `2,658` reused = **`542,711` unique clean 4-language entries**.
+- **Stored in repo:** `gemini_fatwa_tasks/parts/fatwa_meta_01_05.jsonl` – `fatwa_meta_46_50.jsonl` (`10` immutable `17.4–18.5 MiB` parts) + `reused_from_quad_cache.json`.
+- **Published:** Release **`fatwa-meta-r5`** (`fatwa_meta_quadlingual_542711.zip`, `121.09 MiB`, SHA-256 `6ee933fe7ff04640aff6cfad41f00385f76e853503671d75c0d29580211fbc29`).
+- **Integrated into app:** `C:\phpserver\www\Islamic-Fatwa-Corpus\meta_i18n\{mufti,category,title_ur,title_ar,title_en}.json.gz` (`54.54 MiB` total gz) + `index.html` lazy `DecompressionStream` hydration.
 - **Source (read-only):** `C:\phpserver\www\Islamic-Fatwa-Corpus` (38 web institutions in `ur`, `ar`, `en`).
 - **Excluded (already derived from Maktaba Jibreel or mirror):** `darulifta_info_multi_darulifta`, `maktaba_jibreel_topic_index`, `maktaba_jibreel_fatawa_fiqh_books`, `maktaba_jibreel_fatawa_qa`.
 - **Fields:** unique `mufti`, `category`, and `title` strings (HTML-unescaped, boilerplate/bio blurbs filtered, `seekersguidance_answers` title-as-category duplicates skipped).

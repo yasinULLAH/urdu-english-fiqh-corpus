@@ -14,7 +14,7 @@ Every corpus line links back to its source PDF page or reference URL.
 - **Google Drive Mirror:** `gdrive:urdu-english-fiqh-corpus/` (via `rclone`)
 - **Source PDFs (620 Round 1 fiqh books):** `https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh`
 
-## 2. Completion Status — ALL 4 ROUNDS 100% DONE (0 Missing)
+## 2. Completion Status — ALL 5 ROUNDS 100% DONE (0 Missing)
 
 | Round | Scope | Unique Entries | Missing | Deliverable |
 |---|---|---:|---:|---|
@@ -22,6 +22,7 @@ Every corpus line links back to its source PDF page or reference URL.
 | **Round 2** | All 18 MaktabaJibreel corpora Urdu → English (2,447,872 lines) | **873,931** | **0** | `cache_parts/` + Releases `r2-complete`, `quadlingual-complete` |
 | **Round 3** | All 873,931 unique entries + Roman Urdu (`ru`) + Arabic (`ar`) | **873,931** | **0** | `ru_ar_cache_parts/` + Release `quadlingual-complete` |
 | **Round 4** | Rijal ul Hadith exact English name transliterations (`profiles`, `edges`, `quotes`, `data.AM` USD) | **68,909** | **0** | `gemini_rijal_tasks/rijal_names_en_*.json` + `RijalUlHadith` `rijal_ar/names_en.json.gz` (commit `16735b4`) + `rijal_names_en_68909.zip` on Release `quadlingual-complete` |
+| **Round 5** | Islamic Fatwa Corpus 4-language (`ur`, `en`, `ru`, `ar`) `mufti`, `category`, and `title` metadata (38 web institutions) | **542,711** (`540,053` new + `2,658` reused) | **0** | `gemini_fatwa_tasks/parts/fatwa_meta_*.jsonl` + `Islamic-Fatwa-Corpus` `meta_i18n/*.json.gz` (`54.54 MiB`) + `fatwa_meta_quadlingual_542711.zip` (`121.09 MiB`) on Release `fatwa-meta-r5` |
 
 **Compressed GitHub Release (`quadlingual-complete`, 1.98 GB raw → 482.84 MB total, deflate level 9):**
 - `quadlingual_cache.jsonl.zip` (76.75 MB; 216.23 MB raw) — `["ur", "en", "ru", "ar"]`
@@ -44,10 +45,13 @@ Every corpus line links back to its source PDF page or reference URL.
 | `finish_translation_multi.py` | Multi-engine browser pipeline (retained for reuse; exclude `yandex` in batch mode; note duplicate `ui_call` shadows keyboard fallback). |
 | `make_gemini_chunks.py` | Multi-corpus task chunker + `--dry-run` coverage checker (reads `C:\phpserver\www\MaktabaJibreelAllBooksSearch` read-only). |
 | `make_rijal_chunks.py` | Rijal ul Hadith 30-file JSON chunker (reads `C:\phpserver\www\RijalUlHadith` read-only). |
+| `make_fatwa_chunks.py` | Islamic Fatwa Corpus 50-file metadata chunker (reads `C:\phpserver\www\Islamic-Fatwa-Corpus` read-only; skips `seekersguidance` `category_path` title dupes and `islamqa.org` bio blurbs). |
+| `merge_fatwa_results.py` | Round 5 validator/merger writing immutable `≤18.5 MiB` 5-chunk parts under `gemini_fatwa_tasks/parts/` and local gitignored `fatwa_meta_merged.jsonl`. |
 | `merge_gemini_results.py` | Batch result merger. |
 | `gemini_tasks/` | Round 2 frozen manifest (`674,993` rows) & concise non-stop prompt. |
 | `gemini_multilang_tasks/` | Round 3 concise prompt (`PROMPT.txt` incl. parallel sub-agents & anti-shortcut rules) & assignment notes. |
 | `gemini_rijal_tasks/` | Round 4 frozen manifest (`68,909` rows), verified merged outputs (`rijal_names_en_all.json`, `rijal_names_en_map.json`), concise prompt & assignment notes (`rijal_01.json`–`rijal_30.json` gitignored). |
+| `gemini_fatwa_tasks/` | Round 5 4-language fatwa metadata: `PROMPT.txt`, `ASSIGNMENT.md`, `reused_from_quad_cache.json` (`2,658`), immutable `parts/fatwa_meta_01_05.jsonl`–`46_50.jsonl` (`540,053` rows; `fatwa_01–50.json`, `manifest_fatwa.json`, `fatwa_meta_merged.jsonl` gitignored). |
 | `kaggle/` | `dataset-metadata.json` & public `README.md`. |
 | `.github/workflows/sync_releases.yml` | Incremental CI sync to Google Drive (`rclone`) and Kaggle CLI. |
 | `LEARN.md` | Detailed technical invariants & troubleshooting log. |

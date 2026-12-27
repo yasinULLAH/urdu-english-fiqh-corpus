@@ -34,6 +34,7 @@ Every single entry stays linked to its authoritative original Urdu source.
 | **Round 2 — All-Books English Expansion** | Expanded across all 18 MaktabaJibreel corpora (**2,447,872** lines, **674,993** new unique Urdu→English entries) | ✅ Complete — Dec 2026 (0 missing) |
 | **Round 3 — Roman Urdu + Arabic Expansion** | Added faithful Roman Urdu transliteration + classical Arabic translation to all **873,931** unique entries | ✅ Complete — Dec 2026 (0 missing) |
 | **Round 4 — Rijal ul Hadith English Names** | Exact scholarly English transliteration (plain ASCII, names only) for **68,909** unique Arabic narrator, lineage, kunyah, laqab, nasab, place, edge, scholar & `data.AM` USD entries; integrated into `RijalUlHadith` | ✅ Complete — Dec 2026 (0 missing; published as `rijal_names_en_68909.zip` on `quadlingual-complete`) |
+| **Round 5 — Islamic Fatwa Corpus Metadata** | Quadlingual (`ur`, `en`, `ru`, `ar`) metadata across **38** Sunni web fatwa institutions (**542,711** unique clean entries: `1,881` muftis, `4,796` categories, `536,034` titles — `540,053` new + `2,658` reused); integrated as sharded `meta_i18n/*.json.gz` into `Islamic-Fatwa-Corpus` | ✅ Complete — Dec 2026 (0 missing; published as `fatwa_meta_quadlingual_542711.zip` on `fatwa-meta-r5`) |
 
 ---
 
@@ -118,6 +119,8 @@ cat ru_ar_cache_parts/ru_ar_cache_part_*.jsonl > ru_ar_cache.jsonl
 | `finish_translation.py` | Cache loader + BOM/single-quote-safe `.AM` writer |
 | `finish_translation_multi.py` | Multi-engine browser translation pipeline (retained for reuse) |
 | `make_gemini_chunks.py` | Multi-corpus task chunker + `--dry-run` coverage checker |
+| `make_fatwa_chunks.py` | Round 5 `Islamic-Fatwa-Corpus` metadata 50-file JSON chunker (reads `Islamic-Fatwa-Corpus` read-only) |
+| `merge_fatwa_results.py` | Round 5 validator/merger writing immutable `≤18.5 MiB` parts under `gemini_fatwa_tasks/parts/` |
 | `merge_gemini_results.py` | Batch result merger |
 | `gemini_tasks/` | Round 2 frozen manifest (`674,993` rows) & concise non-stop prompt |
 | `gemini_multilang_tasks/` | Round 3 concise prompt (`PROMPT.txt` incl. max 10 sub-agents & anti-shortcut rules) & assignment notes |
