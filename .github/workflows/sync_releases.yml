@@ -1,0 +1,243 @@
+name: Sync Releases & Repo to Google Drive and Kaggle
+
+on:
+  release:
+    types: [published, edited]
+  push:
+    branches: [main]
+    paths:
+      - 'README.md'
+      - 'LEARN.md'
+      - 'LICENSE'
+      - 'kaggle/**'
+      - 'cache_parts/**'
+      - 'ru_ar_cache_parts/**'
+      - '.github/workflows/sync_releases.yml'
+  workflow_dispatch:
+    inputs:
+      force_kaggle:
+        description: 'Force Kaggle dataset version upload even if signature matches'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-releases-and-repo
+  cancel-in-progress: false
+
+jobs:
+  sync-gdrive:
+    name: Incremental Sync to Google Drive (rclone)
+    runs-on: ubuntu-latest
+    if: ${{ vars.ENABLE_GDRIVE_SYNC != 'false' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure rclone
+        env:
+          RCLONE_CONFIG_B64: ${{ secrets.RCLONE_CONFIG_B64 }}
+        run: |
+          if [ -z "$RCLONE_CONFIG_B64" ]; then
+            echo "RCLONE_CONFIG_B64 secret is not configured." >&2
+            exit 1
+          fi
+          curl -fsSL https://rclone.org/install.sh | sudo bash
+          mkdir -p "$HOME/.config/rclone"
+          echo "$RCLONE_CONFIG_B64" | tr -d '\r\n' | base64 --decode > "$HOME/.config/rclone/rclone.conf"
+          chmod 600 "$HOME/.config/rclone/rclone.conf"
+
+      - name: Sync changed repo files to Google Drive
+        run: |
+          rclone copy . "gdrive:urdu-english-fiqh-corpus/repo" \
+            --exclude ".git/**" \
+            --exclude ".github/**" \
+            --exclude "__pycache__/**" \
+            --exclude "*.pyc" \
+            --fast-list \
+            --transfers 4 \
+            --checkers 8 \
+            --stats-one-line \
+            -v
+
+      - name: Sync only new or changed GitHub Release assets to Google Drive
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, tempfile
+
+          repo = os.environ['REPO']
+          releases = json.loads(subprocess.check_output(
+              ['gh', 'api', f'repos/{repo}/releases?per_page=50'], text=True
+          ))
+
+          for rel in releases:
+              tag = rel['tag_name']
+              assets = rel.get('assets', [])
+              if not assets:
+                  continue
+              remote_dir = f'gdrive:urdu-english-fiqh-corpus/releases/{tag}'
+              remote_sizes = {}
+              p = subprocess.run(
+                  ['rclone', 'lsf', remote_dir, '--format', 'ps', '--separator', '\t'],
+                  capture_output=True, text=True
+              )
+              if p.returncode == 0:
+                  for line in p.stdout.splitlines():
+                      if '\t' in line:
+                          name, sz = line.rsplit('\t', 1)
+                          try:
+                              remote_sizes[name] = int(sz)
+                          except ValueError:
+                              pass
+
+              to_download = [
+                  a for a in assets
+                  if remote_sizes.get(a['name']) != a['size']
+              ]
+              if not to_download:
+                  print(f'[{tag}] All {len(assets)} asset(s) already synced on Google Drive.')
+                  continue
+
+              print(f'[{tag}] Syncing {len(to_download)} new/changed asset(s): {[a["name"] for a in to_download]}')
+              with tempfile.TemporaryDirectory() as tmp:
+                  for a in to_download:
+                      subprocess.check_call([
+                          'gh', 'release', 'download', tag,
+                          '-p', a['name'], '-D', tmp, '--repo', repo
+                      ])
+                  subprocess.check_call([
+                      'rclone', 'copy', tmp, remote_dir,
+                      '--transfers', '2', '--stats-one-line', '-v'
+                  ])
+          PY
+
+      - name: Clean up credentials
+        if: always()
+        run: rm -f "$HOME/.config/rclone/rclone.conf"
+
+  sync-kaggle:
+    name: Incremental Sync to Kaggle Dataset
+    runs-on: ubuntu-latest
+    if: ${{ vars.ENABLE_KAGGLE_SYNC != 'false' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Kaggle CLI & configure auth
+        env:
+          KAGGLE_CREDENTIALS_B64: ${{ secrets.KAGGLE_CREDENTIALS_B64 }}
+        run: |
+          if [ -z "$KAGGLE_CREDENTIALS_B64" ]; then
+            echo "KAGGLE_CREDENTIALS_B64 secret is not configured." >&2
+            exit 1
+          fi
+          pip install --quiet --upgrade kaggle
+          mkdir -p "$HOME/.kaggle"
+          echo "$KAGGLE_CREDENTIALS_B64" | tr -d '\r\n' | base64 --decode > "$HOME/.kaggle/credentials.json"
+          chmod 600 "$HOME/.kaggle/credentials.json"
+
+      - name: Check latest release & sync only if changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          FORCE_KAGGLE: ${{ github.event.inputs.force_kaggle || 'false' }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, subprocess, tempfile
+
+          repo = os.environ['REPO']
+          force = os.environ.get('FORCE_KAGGLE', 'false').lower() == 'true'
+          meta_path = 'kaggle/dataset-metadata.json'
+          with open(meta_path, 'r', encoding='utf-8') as f:
+              dataset_id = json.load(f)['id']
+
+          rel = json.loads(subprocess.check_output(
+              ['gh', 'api', f'repos/{repo}/releases/latest'], text=True
+          ))
+          tag = rel['tag_name']
+          assets = rel.get('assets', [])
+          if not assets:
+              print(f'Latest release {tag} has no assets; skipping Kaggle sync.')
+              raise SystemExit(0)
+
+          with tempfile.TemporaryDirectory() as tmp:
+              has_sums = any(a['name'] == 'SHA256SUMS.txt' for a in assets)
+              sums_text = ''
+              if has_sums:
+                  subprocess.check_call([
+                      'gh', 'release', 'download', tag,
+                      '-p', 'SHA256SUMS.txt', '-D', tmp, '--repo', repo
+                  ])
+                  with open(os.path.join(tmp, 'SHA256SUMS.txt'), 'r', encoding='utf-8') as f:
+                      sums_text = f.read()
+
+              asset_sig = '\n'.join(
+                  f"{a['name']}:{a['size']}" for a in sorted(assets, key=lambda x: x['name'])
+              )
+              sig_hash = hashlib.sha256()
+              sig_hash.update(tag.encode('utf-8'))
+              sig_hash.update(asset_sig.encode('utf-8'))
+              sig_hash.update(sums_text.encode('utf-8'))
+              for p in [meta_path, 'kaggle/README.md', 'LICENSE']:
+                  if os.path.exists(p):
+                      with open(p, 'rb') as f:
+                          sig_hash.update(f.read())
+              signature = sig_hash.hexdigest()
+              print(f'Latest release: {tag} | Sync signature: {signature}')
+
+              exists_proc = subprocess.run(
+                  ['kaggle', 'datasets', 'status', dataset_id],
+                  capture_output=True, text=True
+              )
+              dataset_exists = exists_proc.returncode == 0
+
+              if dataset_exists and not force:
+                  state_dir = os.path.join(tmp, 'prev_state')
+                  os.makedirs(state_dir, exist_ok=True)
+                  dl = subprocess.run(
+                      ['kaggle', 'datasets', 'download', '-d', dataset_id, '-f', 'SYNC_STATE.txt', '-p', state_dir, '--force'],
+                      capture_output=True, text=True
+                  )
+                  state_file = os.path.join(state_dir, 'SYNC_STATE.txt')
+                  if dl.returncode == 0 and os.path.exists(state_file):
+                      prev_sig = open(state_file, 'r', encoding='utf-8').read().strip().splitlines()[0].strip()
+                      if prev_sig == signature:
+                          print('Kaggle dataset already matches current signature — skipping upload.')
+                          raise SystemExit(0)
+
+              stage = os.path.join(tmp, 'stage')
+              os.makedirs(stage, exist_ok=True)
+              for a in assets:
+                  subprocess.check_call([
+                      'gh', 'release', 'download', tag,
+                      '-p', a['name'], '-D', stage, '--repo', repo
+                  ])
+              shutil.copy2(meta_path, os.path.join(stage, 'dataset-metadata.json'))
+              if os.path.exists('kaggle/README.md'):
+                  shutil.copy2('kaggle/README.md', os.path.join(stage, 'README.md'))
+              if os.path.exists('LICENSE'):
+                  shutil.copy2('LICENSE', os.path.join(stage, 'LICENSE'))
+              with open(os.path.join(stage, 'SYNC_STATE.txt'), 'w', encoding='utf-8') as sf:
+                  sf.write(f'{signature}\nrelease={tag}\n')
+
+              if not dataset_exists:
+                  print(f'Creating Kaggle dataset {dataset_id}...')
+                  subprocess.check_call([
+                      'kaggle', 'datasets', 'create', '-p', stage, '--dir-mode', 'zip', '--public'
+                  ])
+              else:
+                  print(f'Updating Kaggle dataset {dataset_id} to {tag}...')
+                  subprocess.check_call([
+                      'kaggle', 'datasets', 'version', '-p', stage,
+                      '-m', f'Sync {tag} ({signature[:10]})', '--dir-mode', 'zip'
+                  ])
+          PY
+
+      - name: Clean up credentials
+        if: always()
+        run: rm -f "$HOME/.kaggle/credentials.json"

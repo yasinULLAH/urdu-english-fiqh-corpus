@@ -1,90 +1,59 @@
 # GEMINI.md — Context for Gemini CLI / Gemini Agents
 
-> This file teaches you (Gemini) what this repository is, what is already
-> done, and the rules you must follow when working here.
-
 ## Project identity
 
-**Urdu–English Fiqh Corpus** — a public, bilingual, sentence-level dataset of
-Islamic fiqh (jurisprudence): **221,900 entries** drawn from **620 classical
-and contemporary Urdu Islamic books** (Qamoos-ul-Fiqah, Fatawa Darul Uloom
-Deoband, Aap Kay Masail, Kitabul Masail, Tuhfa-tul-Muslimeen, and more).
-Every entry links to its source PDF page for verification.
-Maintainer: **Yasin Ullah**. License: **CC-BY 4.0**. Released as open sadaqah
-for the benefit of the ummah.
+**Urdu–English–Roman Urdu–Arabic Islamic Knowledge Corpus** — a public,
+four-language, sentence-level dataset across **18 classical and contemporary
+Urdu Islamic book corpora** (**2,447,872 entries**, **873,931 unique verified
+tuples**). Every entry links back to its source PDF page or reference URL.
+Maintainer: **Yasin Ullah**. License: **CC-BY 4.0**. Released openly as
+*sadaqah jariyah* for the benefit of the ummah.
 
-**Status: the dataset is COMPLETE (0 untranslated sentences) and published.
-The pipeline scripts are retained for future corpus extensions.**
-
-**Round 2 ACTIVE:** expanding the shared cache to the 18 all-books corpora in
-`C:\phpserver\www\MaktabaJibreelAllBooksSearch` (674,993 new unique sentences,
-844 frozen Gemini tasks). Read `LEARN.md` §8 before touching anything.
+**Status: ALL ROUNDS COMPLETE (0 missing across Urdu→English, Roman Urdu, and Arabic).**
+- **Round 1:** 221,900 bilingual fiqh entries (`data_bilingual.AM`, 620 books).
+- **Round 2:** All 18 MaktabaJibreel corpora expanded to English (**873,931** unique, `0` remaining).
+- **Round 3:** All **873,931** unique entries expanded with Roman Urdu (`ru`) + Arabic (`ar`) (`0` remaining).
 
 ## File map
 
 | Path | Role |
 |---|---|
-| `data_bilingual.AM` | **Final deliverable** — 221,900 bilingual entries (~59 MB). Treat as read-only. |
-| `data.AM` | Original Urdu source corpus (~45 MB). Treat as read-only. |
-| `pdf_gtrans_cache.jsonl` | Translation cache, one `["urdu", "english"]` JSON array per line (~199K unique keys, duplicates allowed). |
-| `finish_translation.py` | Cache loader + bilingual output writer. |
-| `finish_translation_multi.py` | Multi-engine browser translation pipeline (nodriver + Chrome; Google/Bing lanes). |
-| `make_gemini_chunks.py` | Builds translation task chunks + frozen id manifest. |
-| `merge_gemini_results.py` | Merges returned translation batches into the cache. |
-| `gemini_tasks/` | Chunking manifest (`manifest.jsonl`) + reusable prompt template (`PROMPT.txt`). |
-| `gemini_results/done_*` | Archived raw translation batches (provenance — do not modify). |
-| `LEARN.md` | **Read it** — full technical lessons for any AI working here. |
+| `data_bilingual.AM` | Round 1 deliverable — 221,900 bilingual entries (~59 MB, read-only). |
+| `data.AM` | Round 1 Urdu source corpus (~45 MB, read-only). |
+| `cache_parts/` | Append-only ≤35 MiB parts matching `pdf_gtrans_cache.jsonl` (`["ur", "en"]`, 924,820 lines / 873,931 unique). |
+| `ru_ar_cache_parts/` | Append-only ≤35 MiB parts matching `ru_ar_cache.jsonl` (`["ur", "ru", "ar"]`, 873,931 unique). |
+| `pdf_gtrans_cache.jsonl`, `ru_ar_cache.jsonl`, `quadlingual_cache.jsonl` | Full local caches (>100 MB, published on **GitHub Releases**, not committed directly to avoid LFS quota). |
+| `bilingual_corpora/`, `quadlingual_corpora/` | Generated 18 `.AM` corpora (gitignored locally; zipped on **GitHub Releases**). |
+| `finish_translation.py` | Cache loader + BOM/single-quote-safe `.AM` writer. |
+| `finish_translation_multi.py` | Multi-engine browser translation pipeline (retained for reuse). |
+| `make_gemini_chunks.py` | Multi-corpus task chunker + `--dry-run` coverage checker. |
+| `merge_gemini_results.py` | Batch result merger. |
+| `kaggle/` | Kaggle dataset metadata & public README. |
+| `.github/workflows/sync_releases.yml` | Incremental CI sync to Google Drive (`rclone`) and Kaggle CLI. |
+| `LEARN.md` | **Read it first** — full technical invariants & lessons. |
 
-## Data format
-
-Each `data_bilingual.AM` line:
-```html
-<a href="../PDF/BOOK.pdf#page=N">urdu_topic : book_title صفحہ: N | English translation</a>
-```
-The `../PDF/…` anchors reference the **source book PDFs**, which are NOT in
-this repository — they live in a public Google Drive folder:
-https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh
-(downloading it as a sibling `PDF/` directory makes the relative anchors work).
-The cache (`pdf_gtrans_cache.jsonl`) is keyed on the **parsed, normalized
-Urdu segment** (anchor regex → `' | '` / `' : '` split → HTML-unescape →
-≥2 Urdu chars), NOT the raw line. Cache lines are JSON **arrays only** —
-dict-format lines silently corrupt loading (`k,v = json.loads(line)`).
+*(Raw Round 1–3 batch archives were removed from `HEAD` after 100% merging; full provenance lives in Git history at commit `98a105c` and earlier.)*
 
 ## Hard rules for you (Gemini)
 
-1. **Read `LEARN.md` before any code change.** It contains the failure modes
-   that already cost debugging time once; do not rediscover them.
-2. **Never regenerate or rewrite** `data.AM`, `data_bilingual.AM`, or the
-   cache unless the maintainer explicitly requests a new pipeline run.
-3. **UTF-8 everywhere.** On Windows PowerShell set
-   `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` and
-   `$env:PYTHONIOENCODING='utf-8'` before touching Urdu data.
-4. **Git:** commit + push after every substantive change with a professional
-   message. **Big files (>100 MB): commit only, never push** — the maintainer
-   pushes those via GitHub Desktop. Never force-push.
-5. **Religious content care:** preserve fiqh terminology exactly; do not
-   paraphrase or modernize rulings; if a translation is uncertain, leave it
-   untranslated and flag it. A wrong rendering in religious matter is worse
-   than a missing one.
-6. **No browser automation / UI testing** without explicit permission in the
-   current turn. No background processes left running when a task ends —
-   kill Chrome lanes, translation runs, watchers; delete temp files.
-7. **Verify by content, not filenames** (ids, ranges, uniqueness) when
-   handling translation batches.
-8. If asked to extend the corpus: follow the 7-step workflow in `LEARN.md`
-   §5 — frozen manifest ids, marker-aligned batches, content-verified merges,
-   `scan_todo` to zero, then explicit `--output data_bilingual.AM`.
+1. **Read `LEARN.md` before any code change.**
+2. **Never regenerate or rewrite** `data.AM`, `data_bilingual.AM`, `MaktabaJibreelAllBooksSearch`, or the caches unless explicitly requested.
+3. **UTF-8 everywhere.** On Windows PowerShell set `[Console]::OutputEncoding = [System.Text.Encoding]::UTF8` and `$env:PYTHONIOENCODING='utf-8'`.
+4. **Git:** commit + push normal changes directly. **Big files (>100 MB or large Git LFS blobs): commit only, never push** (or publish as GitHub Release assets). Never force-push. Never commit `rclone.conf`, `kaggle.json`, or `credentials.json`.
+5. **Religious content care:** preserve exact fiqh terminology; never paraphrase rulings; flag uncertain entries rather than guessing.
+6. **No browser automation / UI testing** without explicit permission in that turn. Leave no background processes running or temp files behind.
+7. **Verify batches by content** (IDs, ranges, duplicates, script integrity, random spot-checks), never by filename.
 
 ## Useful commands
 
 ```powershell
-# how much work remains (the ONLY correct way to measure)
-python -c "import argparse; from finish_translation_multi import scan_todo; \
-print(len(scan_todo(argparse.Namespace(input='data.AM', cache='pdf_gtrans_cache.jsonl', limit=0))[1]))"
+# verify 0 remaining across all 18 corpora
+python make_gemini_chunks.py --dry-run
 
-# write the bilingual deliverable (note the explicit output path!)
-python finish_translation.py --input data.AM --output data_bilingual.AM
+# rebuild single caches from split repo parts
+Get-Content -Encoding Byte -ReadCount 0 cache_parts\pdf_gtrans_cache_part_*.jsonl | Set-Content -Encoding Byte pdf_gtrans_cache.jsonl
+Get-Content -Encoding Byte -ReadCount 0 ru_ar_cache_parts\ru_ar_cache_part_*.jsonl | Set-Content -Encoding Byte ru_ar_cache.jsonl
 
-# truth check on sync state
+# verify sync state
 git rev-parse HEAD origin/main
 ```

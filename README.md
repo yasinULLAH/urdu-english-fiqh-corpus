@@ -1,20 +1,38 @@
-# 📖 Urdu–English Fiqh Corpus
+# 📖 Urdu–English–Roman Urdu–Arabic Islamic Knowledge Corpus
 
-![Entries](https://img.shields.io/badge/entries-221%2C900-blue)
-![Source Books](https://img.shields.io/badge/source%20books-620-green)
-![Format](https://img.shields.io/badge/format-UTF--8%20text-orange)
+![Total Entries](https://img.shields.io/badge/corpus%20entries-2%2C447%2C872-blue)
+![Unique Translations](https://img.shields.io/badge/unique%204--lang%20entries-873%2C931-green)
+![Languages](https://img.shields.io/badge/languages-UR%20%C2%B7%20EN%20%C2%B7%20Roman%20UR%20%C2%B7%20AR-orange)
+![Corpora](https://img.shields.io/badge/corpora-18-teal)
 ![License](https://img.shields.io/badge/license-CC%20BY%204.0-lightgrey)
 ![Status](https://img.shields.io/badge/status-complete-success)
 
-A **bilingual, sentence-level Urdu–English corpus** of Islamic fiqh (jurisprudence),
-built from **620 classical and contemporary Urdu Islamic books** — fatawa,
-masail (rulings) and fiqh lessons — with every entry linked to its exact source
-PDF page for verification.
+A **public, four-language (Urdu · English · Roman Urdu · Arabic)** sentence-level dataset of classical and contemporary Islamic scholarship — **2,447,872 entries** across **18 corpora** and **873,931 unique verified entries** — with every corpus line linked back to its source PDF page or reference URL for verification.
 
-Built as an open act of sadaqah jariyah for the benefit of the ummah: so that
-English-speaking Muslims, students of knowledge, researchers and developers can
-search, study and build upon the immense Urdu fiqh literature that has long been
-inaccessible to non-Urdu readers.
+Released openly as *sadaqah jariyah* for the benefit of the ummah by **Yasin Ullah**, under **CC-BY 4.0**.
+
+---
+
+## 🌟 Why This Dataset Exists
+
+For centuries, immense treasures of Urdu Islamic scholarship — *fiqh* (jurisprudence), *fatawa*, *aqaid* (creed), *sirah*, *tareekh* (history), Quranic studies, *duas*, and classical dictionaries — have remained inaccessible to hundreds of millions of readers who do not read Urdu script.
+
+This project bridges that barrier by pairing every original Urdu entry with:
+- **English** — clear, accurate translation preserving classical *fiqh* terminology
+- **Roman Urdu** — natural, ASCII-only transliteration so non-script readers can read and search Urdu directly
+- **Arabic (`الفصحى`)** — accurate classical/Modern Standard Arabic preserving authentic Quranic verses, Hadith headings, and jurisprudential terms
+
+Every single entry stays linked to its authoritative original Urdu source.
+
+---
+
+## 📅 When It Was Built
+
+| Milestone | Scope | Status |
+|---|---|---|
+| **Round 1 — Fiqh Corpus** | 221,900 bilingual Urdu–English entries across 620 classical & contemporary fiqh books (`data.AM` / `data_bilingual.AM`) | ✅ Complete (0 missing) |
+| **Round 2 — All-Books English Expansion** | Expanded across all 18 MaktabaJibreel corpora (**2,447,872** lines, **674,993** new unique Urdu→English entries) | ✅ Complete — Dec 2026 (0 missing) |
+| **Round 3 — Roman Urdu + Arabic Expansion** | Added faithful Roman Urdu transliteration + classical Arabic translation to all **873,931** unique entries | ✅ Complete — Dec 2026 (0 missing) |
 
 ---
 
@@ -22,133 +40,125 @@ inaccessible to non-Urdu readers.
 
 | Statistic | Value |
 |---|---|
-| Total entries | **221,900** |
-| Unique translated sentences | **~199,000** |
-| Source books | **620** (Urdu fiqh classics & contemporary fatawa) |
-| Language pair | Urdu → English |
-| Domain | Fiqh, fatawa, masail, Islamic rulings |
-| Format | UTF-8 plain text, one entry per line |
-| Translation pipeline | Multi-engine browser automation + Gemini-assisted batches |
-| Completeness | 100% — zero untranslated entries |
-
-### Representative Source Books
-
-- **Qamoos-ul-Fiqah** (Vols. 2–5) — the encyclopedic fiqh dictionary
-- **Fatawa Darul Uloom Deoband** — rulings from the renowned darul ifta
-- **Aap Kay Masail aur Unka Hal** — practical contemporary masail
-- **Kitabul Masail** — classical masail compilations
-- **Tuhfa-tul-Muslimeen** — accessible fiqh lessons
-- …and **614 more** books of rulings, fatawa and fiqh education
+| Total corpus lines (18 `.AM` files) | **2,447,872** |
+| Anchored entries | **2,446,729** |
+| Translated entries | **2,426,665** *(remainder are non-Urdu/English/numeric lines)* |
+| Unique 4-language tuples (`ur, en, ru, ar`) | **873,931** (`0` missing) |
+| Languages | Urdu · English · Roman Urdu · Arabic |
+| Round 1 fiqh books | **620** (Qamoos-ul-Fiqah, Fatawa Darul Uloom Deoband, Aap Kay Masail, Kitabul Masail, Tuhfa-tul-Muslimeen & 614+ more) |
+| Round 2–3 all-books corpora | **18** (`data`, `dataRef`, `All`, `deoband`, `jtr`, `aqaid`, `arabi`, `Aslah`, `dNizami`, `dua`, `funoon`, `khatmeNabuwat`, `lughat`, `quran`, `rasail`, `seerat`, `tareekh`, `zuban`) |
+| Format | UTF-8 JSONL caches + hyperlinkable `.AM` anchor files |
+| License | **CC-BY 4.0** |
 
 ---
 
-## 🧾 Data Format
+## 📍 Where Everything Lives
 
-Each line is a self-contained, hyperlinkable entry:
+| Resource | Location |
+|---|---|
+| **GitHub Repository** (scripts, docs, split ≤35 MiB cache parts) | https://github.com/yasinULLAH/urdu-english-fiqh-corpus |
+| **GitHub Releases** (full master caches & zipped 18-corpus bundles) | https://github.com/yasinULLAH/urdu-english-fiqh-corpus/releases |
+| **Kaggle Dataset** (auto-synced incrementally via GitHub Actions) | https://www.kaggle.com/datasets/yasinullah/urdu-english-arabic-roman-urdu-islamic-corpus |
+| **Source PDFs** (620 fiqh book scans on Google Drive) | https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh |
+| **Google Drive Mirror** (auto-synced incrementally via `rclone` GitHub Action) | `gdrive:urdu-english-fiqh-corpus/` |
 
+Downloading the source PDFs Drive folder as a sibling `PDF/` directory makes every relative `../PDF/BOOK.pdf#page=N` anchor jump directly to the exact scanned page.
+
+---
+
+## 🧾 Data Formats
+
+### 1. Bilingual `.AM` Entry
 ```html
 <a href="../PDF/QATL_E_NA_HAQ.pdf#page=7">تعارف : قتل ناحق صفحہ: 7 | Introduction : Unjustified killing</a>
 ```
 
-| Component | Meaning |
+### 2. Quadlingual `.AM` Entry (`ur | en | ru | ar`)
+```html
+<a href="../PDF/QATL_E_NA_HAQ.pdf#page=7">تعارف : قتل ناحق صفحہ: 7 | Introduction : Unjustified killing | Taaruf : Qatl-e-Nahaq | مقدمة : القتل بغير حق</a>
+```
+
+### 3. JSONL Translation Caches
+- **`quadlingual_cache.jsonl`** (master, 873,931 unique rows — Release asset):
+  ```json
+  ["وضو کا طریقہ", "Method of ablution", "Wuzu ka tariqa", "كيفية الوضوء"]
+  ```
+- **`ru_ar_cache.jsonl`** (873,931 unique rows — Release asset & `ru_ar_cache_parts/`):
+  ```json
+  ["وضو کا طریقہ", "Wuzu ka tariqa", "كيفية الوضوء"]
+  ```
+- **`pdf_gtrans_cache.jsonl`** (924,820 lines, 873,931 unique keys — Release asset & `cache_parts/`):
+  ```json
+  ["وضو کا طریقہ", "Method of ablution"]
+  ```
+
+### Rebuilding Full Caches from Split Parts (GitHub Repo)
+To stay under GitHub's 100 MB file limit without burning Git LFS quota, the repo stores append-only ≤35 MiB parts:
+```powershell
+Get-Content -Encoding Byte -ReadCount 0 cache_parts\pdf_gtrans_cache_part_*.jsonl | Set-Content -Encoding Byte pdf_gtrans_cache.jsonl
+Get-Content -Encoding Byte -ReadCount 0 ru_ar_cache_parts\ru_ar_cache_part_*.jsonl | Set-Content -Encoding Byte ru_ar_cache.jsonl
+```
+On Linux/macOS:
+```bash
+cat cache_parts/pdf_gtrans_cache_part_*.jsonl > pdf_gtrans_cache.jsonl
+cat ru_ar_cache_parts/ru_ar_cache_part_*.jsonl > ru_ar_cache.jsonl
+```
+
+---
+
+## 📁 Repository Structure
+
+| Path | Description |
 |---|---|
-| `href="../PDF/BOOK.pdf#page=N"` | Direct link to the exact page in the source PDF (PDFs are hosted on Google Drive — see **Source PDFs** below) |
-| `تعارف` | Urdu topic / sentence |
-| `قتل ناحق صفحہ: 7` | Source book title + page number (Urdu) |
-| `Introduction : Unjustified killing` | English translation (after the `\|` separator) |
+| `data_bilingual.AM` | Original Round 1 deliverable — 221,900 bilingual fiqh entries (~59 MB, read-only) |
+| `data.AM` | Original Round 1 Urdu source corpus (~45 MB, read-only) |
+| `cache_parts/` | Append-only ≤35 MiB parts matching `pdf_gtrans_cache.jsonl` byte-for-byte (`873,931` unique) |
+| `ru_ar_cache_parts/` | Append-only ≤35 MiB parts matching `ru_ar_cache.jsonl` byte-for-byte (`873,931` unique) |
+| `finish_translation.py` | Cache loader + BOM/single-quote-safe `.AM` writer |
+| `finish_translation_multi.py` | Multi-engine browser translation pipeline (retained for reuse) |
+| `make_gemini_chunks.py` | Multi-corpus task chunker + `--dry-run` coverage checker |
+| `merge_gemini_results.py` | Batch result merger |
+| `gemini_tasks/` | Round 2 frozen manifest (`674,993` rows) & prompt template |
+| `gemini_multilang_tasks/` | Round 3 prompt & assignment notes |
+| `kaggle/` | Kaggle dataset metadata & dataset card |
+| `.github/workflows/sync_releases.yml` | Incremental CI sync to Google Drive (`rclone`) and Kaggle CLI |
 
-This makes the corpus immediately usable as a **search index**: match an
-English or Urdu query → jump straight to the authoritative page in the
-original book.
-
----
-
-## 📁 Repository Contents
-
-| File | Description |
-|---|---|
-| `data_bilingual.AM` | **The deliverable** — 221,900 bilingual entries (~59 MB) |
-| `data.AM` | Original Urdu-only source corpus (~45 MB) |
-| `pdf_gtrans_cache.jsonl` | Sentence-level translation cache: `[urdu, english]` JSONL (~199K unique pairs) |
-| `finish_translation.py` | Translation + bilingual output writer |
-| `finish_translation_multi.py` | Multi-engine browser translation pipeline (Google/Bing lanes) |
-| `make_gemini_chunks.py` | Builds translation task chunks + frozen id manifest |
-| `merge_gemini_results.py` | Merges returned translations into the cache |
-| `gemini_tasks/` | Task chunking manifest + prompt template |
-| `gemini_results/` | Archived raw translation batches (provenance) |
-
-### 🌍 Round 2 — All-Books expansion (in progress)
-
-The same pipeline is now expanding to the **18 corpora (~2.45M records)** of
-the Maktabatullah app repo at `C:\phpserver\www\MaktabaJibreelAllBooksSearch`
-(all books: fiqh + aqaid, seerat, tareekh, lughat, quran, dua and more).
-Round-2 Gemini task chunks are generated (844 tasks / 674,993 unique
-sentences — see `gemini_tasks/ASSIGNMENT.md`); `data.AM`'s 221,900 entries
-were already fully translated in round 1.
-
-### 📚 Source PDFs
-
-The **620 source book PDFs** referenced by every entry's
-`href="../PDF/BOOK.pdf#page=N"` anchor are **not bundled in this
-repository** (they are gigabytes of book scans). They are hosted in a
-public Google Drive folder:
-
-➡️ **[Source PDFs — Google Drive folder](https://drive.google.com/drive/folders/1flcauAMdiN9yY2YxU6BcgAA9fqT86zgh)**
-
-If you download that Drive folder as a sibling `PDF/` directory next to
-the corpus files, the relative page anchors resolve directly — e.g.
-opening `../PDF/QATL_E_NA_HAQ.pdf#page=7` jumps to the exact page an
-entry was taken from.
+*(Raw batch archives from Rounds 1–3 were removed from `HEAD` after 100% merging and verification to keep clones lightweight; full provenance remains in Git history.)*
 
 ---
 
-## 🔧 How It Was Built
+## 🎯 Who Benefits & How It Is Used
 
-A fully resumable, multi-channel pipeline — no single point of failure:
-
-1. **Anchor parsing** — every line of the source corpus is decomposed into
-   translatable topic/book segments keyed to their PDF page anchors.
-2. **Deduplication** — 221,900 lines collapse to ~199K unique sentences via
-   text-keyed caching.
-3. **Multi-engine translation** — parallel real-browser lanes (Google
-   Translate ×2 + Bing) using marker-based (`@@id@@`) batch alignment, with
-   stall watchdogs and crash-resume.
-4. **Gemini-assisted batches** — large sentence batches reviewed/translated
-   via Gemini for terminology quality (fiqh terms preserved: *Tawatur,
-   Diyat, Qisas, Tayammum, Dar al-Islam*…).
-5. **Merging & verification** — every batch verified for id completeness
-   before merging; zero-gap coverage enforced.
-6. **Final assembly** — translations re-attached to their original anchors,
-   producing the bilingual deliverable.
+- 🔍 **Multilingual Islamic search engines** — query in Urdu, English, Roman Urdu, or Arabic and jump straight to the exact source page
+- 🤖 **RAG systems & AI assistants** — grounded, citation-linked Islamic Q&A datasets across four languages
+- 📚 **Students of knowledge & scholars** — rapidly locate rulings, fatawa, historical events, and references across hundreds of Urdu books
+- 🔬 **NLP & low-resource AI research** — parallel corpora for Urdu↔English, Urdu↔Arabic, and Urdu↔Roman Urdu transliteration/translation benchmarks
+- 🌍 **Global Muslim communities** — accessible scholarship for South Asian diaspora, Arab scholars, and English-speaking Muslims worldwide
 
 ---
 
-## 🎯 Intended Use
+## 🔁 Automated Incremental Sync (Google Drive & Kaggle)
 
-- 🔍 **Islamic knowledge search engines** — English-language search over Urdu fiqh literature
-- 🤖 **Chatbots & RAG systems** — retrieval corpus for Islamic Q&A assistants
-- 📚 **Study aids** — quickly locate rulings/topics across 620 books
-- 🔬 **NLP research** — Urdu–English parallel sentence pairs in a specialized religious domain
+The workflow [`.github/workflows/sync_releases.yml`](.github/workflows/sync_releases.yml) automatically syncs updates whenever a GitHub Release is published/edited or key files change on `main`:
+- **Google Drive (`rclone copy`):** compares remote file sizes per release tag and uploads **only new or changed files**.
+- **Kaggle (`kaggle datasets`):** computes a SHA-256 sync signature from the release tag, `SHA256SUMS.txt`, metadata, and docs — uploads a new Kaggle version **only when content changes**.
+
+Required repository secrets:
+- `RCLONE_CONFIG_B64` — base64-encoded `rclone.conf` (containing `gdrive:` remote)
+- `KAGGLE_CREDENTIALS_B64` — base64-encoded `~/.kaggle/credentials.json`
+
+---
 
 ## ⚠️ Disclaimer
 
-The English translations were produced by an automated multi-engine pipeline
-with terminology care, but **machine translation is not infallible**. For
-issuing or acting upon **fatwa**, always refer to the original Urdu source
-(via the linked PDF page) and consult qualified scholars. This corpus is a
-study and search aid — not a substitute for scholarship.
+This corpus was produced using multi-engine translation and carefully prompted LLM-assisted translation/transliteration pipelines, with strict terminology preservation and 100% ID, duplicate, script, and checksum verification. **Automated translations are never infallible.** For issuing or acting upon **fatwa**, always refer to the original Urdu source (via the linked PDF page) and consult qualified Islamic scholars. This dataset is a study, research, and search aid — not a substitute for scholarship.
 
 ---
 
 ## 🤲 A Request
 
-If this corpus benefits you, your project or your community, please remember
-**Yasin Ullah** and his family in your duas. May Allah accept this effort,
-make it a means of guidance for the ummah, and grant the best of both worlds
-to everyone who contributed to it — ameen.
+If this corpus benefits you, your research, your app, or your community, please remember **Yasin Ullah** and his family in your duas. May Allah accept this effort as *sadaqah jariyah*, make it beneficial for the ummah, and grant the best of both worlds to everyone who contributed — ameen.
 
 ## 📄 License
 
-This dataset is released under **[Creative Commons Attribution 4.0 International (CC-BY 4.0)](LICENSE)**.
-You are free to use, share and adapt it for any purpose — including
-commercially — provided you give appropriate credit.
+Released under **[Creative Commons Attribution 4.0 International (CC-BY 4.0)](LICENSE)**. You are free to use, share, and adapt it for any purpose — including commercially — provided you give appropriate credit.
