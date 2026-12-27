@@ -4,9 +4,11 @@ A public, four-language (**Urdu · English · Roman Urdu · Arabic**) sentence-l
 
 ## What Is Included
 
-- `quadlingual_cache.jsonl` — Master JSONL cache: `["urdu", "english", "roman_urdu", "arabic"]` (873,931 unique entries, sorted deterministically)
-- `ru_ar_cache.jsonl` — JSONL cache: `["urdu", "roman_urdu", "arabic"]` (873,931 unique entries)
-- `pdf_gtrans_cache.jsonl` — JSONL cache: `["urdu", "english"]` (924,820 lines; 873,931 unique keys)
+All data files are maximally compressed (`.zip`, deflate level 9) for fast downloading and low bandwidth:
+
+- `quadlingual_cache.jsonl.zip` — Master JSONL cache: `["urdu", "english", "roman_urdu", "arabic"]` (873,931 unique entries, sorted deterministically)
+- `ru_ar_cache.jsonl.zip` — JSONL cache: `["urdu", "roman_urdu", "arabic"]` (873,931 unique entries)
+- `pdf_gtrans_cache.jsonl.zip` — JSONL cache: `["urdu", "english"]` (924,820 lines; 873,931 unique keys)
 - `bilingual_corpora_18.zip` — All 18 `.AM` anchor corpora with Urdu + English
 - `quadlingual_corpora_18.zip` — All 18 `.AM` anchor corpora with Urdu + English + Roman Urdu + Arabic
 - `SHA256SUMS.txt` — SHA-256 checksums for every asset
