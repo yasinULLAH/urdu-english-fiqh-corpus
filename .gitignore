@@ -4,6 +4,7 @@ gemini_tasks/task_*.jsonl
 gemini_multilang_tasks/task_*.jsonl
 gemini_multilang_tasks/manifest_ru_ar.jsonl
 gemini_multilang_tasks/manifest_ru_ar_delta_*.jsonl
+gemini_rijal_tasks/rijal_*.json
 bilingual_corpora/
 quadlingual_corpora/
 quadlingual_cache.jsonl

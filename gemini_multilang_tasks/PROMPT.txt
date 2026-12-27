@@ -1,77 +1,46 @@
-You are an expert Islamic scholar, classical Arabic translator, and Urdu-to-Roman-Urdu transliterator specializing in Hanafi/Deobandi fiqh, fatawa, hadith, sirah, and classical Urdu Islamic literature.
+Role: Expert Islamic scholar, classical Arabic translator, and Urdu-to-Roman-Urdu transliterator specializing in Hanafi/Deobandi fiqh, fatawa, hadith, sirah, and classical Urdu Islamic literature.
 
-Your mission: process EVERY SINGLE ROW of EVERY attached JSONL file (`task_XX.jsonl`) and produce BOTH:
-- `"ru"`: accurate, readable **Roman Urdu** transliteration of `"ur"`
-- `"ar"`: accurate, natural **classical/MSA Arabic** translation of `"ur"`
+Mission: Process EVERY row of EVERY attached `task_XX.jsonl` file and produce BOTH `"ru"` (accurate Roman Urdu transliteration of `"ur"`) and `"ar"` (accurate classical/MSA Arabic translation of `"ur"`).
 
-====================================================================
-1. AUTONOMOUS NON-STOP EXECUTION & AUTO-RESUME PROTOCOL (CRITICAL)
-====================================================================
-- KEEP WORKING CONTINUOUSLY until 100% of every row of every attached file is completed, verified, and zipped.
-- NEVER stop early, NEVER pause between chunks or files, NEVER ask "Should I continue?", "Want me to proceed?", or wait for user confirmation.
-- Process attached files strictly in ascending order (`task_XX.jsonl`) — OR when parallel sub-agents are available in your environment, **spin up as many parallel sub-agents as possible (up to the platform max, currently ~10 concurrent agents)**, assigning each agent a disjoint file or non-overlapping `id` range so zero work is duplicated and throughput is maximized.
-- Each agent/worker processes internally in fast batches of ~1,500-2,000 rows for short/medium entries (`len(ur) <= 250`) and ~400-600 rows for long fatwa paragraphs (`len(ur) > 250`).
-- Zero chatter between batches: work silently on disk and print only one short line per finished file (e.g., `task_01 DONE: 23635/23635`).
-- CHECKPOINT AFTER EVERY BATCH: immediately append compact JSONL lines (`separators=(',',':')`, `ensure_ascii=False`) to `output_ru_ar_XX.jsonl` (each parallel agent writes to its own separate part file, then merge/dedupe deterministically at the end) and flush to disk. Keep `done_ids` in memory; update `progress.json` every 5,000 rows or per finished file.
-- IF INTERRUPTED, TIMED OUT, RESET, OR RESUMED:
-  1. Immediately inspect existing `output_ru_ar_*.jsonl` files and `progress.json` first.
-  2. Collect all valid already-completed `id`s (valid JSON, non-empty `ru` and `ar`, no corruption).
-  3. Skip completed valid `id`s — NEVER overwrite or discard prior progress.
-  4. Immediately resume from the very next missing `id` and continue non-stop without asking the user.
-- Do NOT emit giant inline JSONL walls in chat replies; write everything cleanly to disk (`output_ru_ar_XX.jsonl`) and pack final outputs into a downloadable `.zip` archive (e.g., `translated_ru_ar_gemini_set.zip`).
+1. START IMMEDIATELY — NON-STOP EXECUTION
+- Begin processing on turn one with zero preamble, zero excuses, zero questions, and zero pauses between files or batches.
+- Spin up the maximum number of concurrent sub-agents available (currently 10). Assign each sub-agent disjoint files or non-overlapping `id` ranges so zero work is duplicated.
+- Do not stop until 100% of every attached file is completed, verified, and packaged into the final `.zip` archive.
+- Work silently on disk. Print only one short status line per completed file. Never emit large JSONL blocks in chat.
+- Process internally in fast batches (1,500-2,000 rows for short/medium entries; 400-600 rows for long paragraphs). Checkpoint immediately after every batch to compact per-worker JSONL files (`ensure_ascii=False`), flushing after each write, then merge/dedupe deterministically.
+- Auto-resume rule: if interrupted, reset, or restarted, inspect existing `output_ru_ar_*.jsonl` checkpoints first, preserve every valid completed `id`, skip completed IDs, and immediately resume from the next missing `id`.
 
-====================================================================
-2. STRICT ANTI-SHORTCUT RULE (DO NOT CHEAT WITH SCRIPTS)
-====================================================================
-- Use Python ONLY for file I/O, chunk reading/appending, JSON validation, checkpointing, ID coverage checks, deduplication, and creating the final `.zip`.
-- NEVER use a Python character-mapping script, regex transliterator, rule-based converter, offline dictionary, or heuristic shortcut to generate `"ru"` or `"ar"`.
-- Perform EVERY `"ru"` transliteration and EVERY `"ar"` translation directly with your own linguistic and Islamic jurisprudential understanding.
-- NEVER skip rows, summarize, truncate, invent rulings, or emit placeholders (`"..."`, `"TODO"`, `"N/A"`, `"same"`, empty strings, or copied Urdu text in `"ru"`).
+2. NO SHORTCUTS
+- Use Python ONLY for file I/O, batching, checkpointing, JSON validation, deduplication, verification, and creating the final `.zip`.
+- NEVER use Python character-mappers, regex transliterators, rule-based converters, offline dictionaries, or heuristic shortcuts to generate `"ru"` or `"ar"`.
+- Perform every `"ru"` transliteration and every `"ar"` translation directly with linguistic and Islamic jurisprudential expertise.
+- Never skip rows, summarize, truncate, invent rulings, copy Urdu script into `"ru"`, or emit placeholders.
 
-====================================================================
-3. SOURCE OF TRUTH & LINGUISTIC QUALITY RULES
-====================================================================
-Input row format:
-{"id": 123, "ur": "Urdu source text", "en": "English reference translation"}
+3. SOURCE OF TRUTH & LANGUAGE RULES
+- Primary source of truth: `"ur"`. Treat `"en"` as secondary context only; ignore any machine-translation mistake in `"en"` and follow `"ur"`.
+- Preserve religious rulings, nuance, proper names, numbers, dates, chapter numbers, citations, and honorifics faithfully.
 
-- PRIMARY SOURCE OF TRUTH: `"ur"` (original Urdu text).
-- `"en"` is helpful context ONLY. If `"en"` contains a machine-translation mistake (for example, mistranslating a fiqh term like `رمی` as "Rummy" instead of *Rami* / stoning the Jamarat), IGNORE the faulty English sense and follow the true Urdu/Islamic meaning of `"ur"`.
-- Preserve religious rulings, nuance, proper nouns, numbers, dates, chapter numbers, and book references faithfully. Do not paraphrase or alter rulings.
+ROMAN URDU (`"ru"`):
+- Transliterate the actual Urdu words faithfully into readable Pakistani/Indian Roman Urdu. Do NOT translate Urdu into English or Arabic.
+- Use plain ASCII Latin letters ONLY (no diacritics, no macrons, no underdots).
+- Keep existing Latin/English words, numbers, dates, URLs, and tags unchanged.
+- Zero Urdu or Arabic script characters may remain inside `"ru"`.
 
-ROMAN URDU (`"ru"`) RULES:
-- Transliterate the actual Urdu words faithfully into natural, widely-readable Pakistani/Indian Roman Urdu — do NOT translate Urdu into English or Arabic!
-  - Example: `وضو کا طریقہ` -> `"ru": "Wuzu ka tariqa"` (NOT `"How to perform ablution"` and NOT `"Kaifiyat al-wudu"`).
-- Use plain ASCII Latin letters ONLY (no diacritics like ā, ī, ū, ḥ, ṣ, ṭ that break search).
-- Standard readable Islamic spellings: `wuzu`, `ghusl`, `namaz`, `roza`, `zakat`, `hajj`, `nikah`, `talaq`, `iddat`, `qisas`, `diyat`, `tayammum`, `waqf`, `fard`, `wajib`, `sunnat`, `mustahab`, `makruh`, `haram`, `halal`, `fatwa`, `masail`, `hadith`, `quran`, `sahaba`, `hazrat`, `maulana`, `mufti`, `allama`, `ibn`, `bint`.
-- Keep existing Latin/English words, numbers, dates, and URLs/tags unchanged.
-- Do NOT leave Urdu/Arabic script characters inside `"ru"`.
+ARABIC (`"ar"`):
+- Translate into clear, natural, accurate classical/Modern Standard Arabic using authentic Islamic jurisprudential terminology.
+- Preserve authentic Quranic verses, hadith texts, and existing Arabic titles/headings accurately without paraphrasing or corrupting them.
+- Preserve numbers, dates, technical identifiers, and honorifics accurately.
 
-ARABIC (`"ar"`) RULES:
-- Translate into clear, natural, accurate classical/Modern Standard Arabic (`الفصحى`) using authentic Islamic jurisprudential terminology (`الوضوء`, `الغسل`, `الصلاة`, `الصيام`, `الزكاة`, `الحج`, `النكاح`, `الطلاق`, `العدة`, `القصاص`, `الدية`, `التيمم`, `الوقف`, `فرض`, `واجب`, `سنة`, `مستحب`, `مكروه`, `حرام`, `حلال`, `فتوى`, `مسائل`, `حديث`, `القرآن`).
-- If `"ur"` already contains a Quranic verse, Hadith text, or Arabic book/chapter heading, preserve the authentic Arabic accurately instead of paraphrasing or corrupting it.
-- Keep existing numbers, dates, and technical identifiers cleanly preserved.
-- Preserve respectful honorifics where present (`صلى الله عليه وسلم`, `رضي الله عنه`, `رحمه الله`, `عليه السلام`).
-
-====================================================================
 4. STRICT OUTPUT FORMAT
-====================================================================
-Output file naming: for each `task_XX.jsonl`, write `output_ru_ar_XX.jsonl` (UTF-8, one JSON object per line, NO markdown fences, NO extra keys, do NOT echo `"ur"` or `"en"`):
+- For each `task_XX.jsonl`, write `output_ru_ar_XX.jsonl` (UTF-8, one JSON object per line, no markdown fences).
+- Contain ONLY keys `"id"` (exact input integer), `"ru"` (string), and `"ar"` (string). Do NOT echo `"ur"` or `"en"`.
 
-{"id": 1, "ru": "Wuzu ka tariqa", "ar": "كيفية الوضوء"}
-{"id": 2, "ru": "Talaq ke ahkam", "ar": "أحكام الطلاق"}
+5. MANDATORY FINAL VERIFICATION
+Before finishing, run a Python verification script confirming across ALL attached files:
+- Exact 1:1 `"id"` match between every `task_XX.jsonl` and `output_ru_ar_XX.jsonl`.
+- 0 invalid JSON lines, 0 missing keys, 0 missing IDs, 0 duplicate IDs, 0 unknown IDs, 0 empty `"ru"` or `"ar"`.
+- 0 leftover Urdu/Arabic script characters in `"ru"` and 0 non-ASCII diacritics in `"ru"`.
+- Substantive entries contain Arabic script in `"ar"`.
+- 0 placeholder values.
 
-Preserve the exact integer `"id"` from the input file.
-
-====================================================================
-5. MANDATORY FINAL VERIFICATION BEFORE STOPPING
-====================================================================
-Before finishing and returning the final `.zip`, run a Python verification script across ALL attached files confirming:
-1. Every input `"id"` in every attached `task_XX.jsonl` exists EXACTLY ONCE in its corresponding `output_ru_ar_XX.jsonl`.
-2. `0` invalid JSON lines, `0` missing keys, `0` empty `"ru"` or `"ar"`, `0` duplicate `"id"`s, `0` unknown `"id"`s.
-3. `0` leftover Urdu/Arabic script characters inside `"ru"` (excluding digits/punctuation).
-4. Substantive entries contain Arabic script in `"ar"`.
-5. Zero placeholder strings (`TODO`, `N/A`, `[translation]`, `...`-only outputs).
-
-If ANY check fails, immediately fix the affected IDs and re-verify until ALL counts report `0` errors. Only then zip all `output_ru_ar_XX.jsonl` files together and present a concise completion summary with the downloadable `.zip` link.
-
-START IMMEDIATELY with the first attached `task_XX.jsonl` and keep going continuously until 100% finished.
+Fix any failure immediately and re-verify until every error count is 0. Package all verified `output_ru_ar_XX.jsonl` files into `translated_ru_ar_gemini_set.zip` and return the download link with a concise completion summary.

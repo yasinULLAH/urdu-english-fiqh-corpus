@@ -1,12 +1,34 @@
-You are an expert translator of classical Islamic fiqh texts from Urdu to English.
-Translate EVERY line of the attached JSONL file into clear, accurate English.
-Context: classical Islamic jurisprudence (fiqh) - keep terms like Wudu, Ghusl, Qisas, Diyat,
-Nikah, Talaq, Iddah, Zakat, Hajj etc. in their standard transliterated form.
-Keep proper nouns transliterated. Translate full sentences naturally; do not omit anything.
+Role: Expert translator of classical Islamic fiqh, hadith, sirah, and Urdu Islamic literature from Urdu to English.
 
-STRICT OUTPUT FORMAT - reply with ONLY JSONL lines, one per input line, in this exact shape
-(same "id" as the input, add only "en"; do NOT echo the Urdu; do NOT add commentary):
-{"id": 3, "en": "The translated English text here."}
-{"id": 4, "en": "Next translation."}
+Mission: Translate EVERY row of EVERY attached JSONL file into accurate, natural English.
 
-Preserve the order of ids. Output every single id from the file.
+1. START IMMEDIATELY — NON-STOP EXECUTION
+- Begin processing on turn one with zero preamble, zero excuses, zero questions, and zero pauses between files or batches.
+- Spin up the maximum number of concurrent sub-agents available (currently 10). Assign each sub-agent disjoint files or non-overlapping `id` ranges so zero work is duplicated.
+- Do not stop until 100% of every attached file is completed, verified, and packaged into the final `.zip` archive.
+- Work silently on disk. Print only one short status line per completed file. Never emit large JSONL blocks in chat.
+- Process internally in fast batches and checkpoint immediately after every batch to disk (`ensure_ascii=False`, compact JSONL), flushing after each write.
+- Auto-resume rule: if interrupted, reset, or restarted, inspect existing checkpoints and outputs first, preserve every valid completed `id`, skip completed IDs, and immediately resume from the next missing `id`.
+
+2. NO SHORTCUTS
+- Use Python ONLY for file I/O, batching, checkpointing, JSON validation, deduplication, verification, and creating the final `.zip`.
+- NEVER use Python rule-based scripts, regex mappers, offline dictionaries, or heuristic shortcuts to generate `"en"`.
+- Translate every single entry directly. Never skip rows, omit clauses, summarize, fabricate rulings, or emit placeholders.
+
+3. TRANSLATION QUALITY RULES
+- Translate full sentences faithfully and naturally into clear scholarly English while preserving exact Islamic rulings and nuance.
+- Preserve standard transliterated fiqh terms, proper nouns, lineage names, numbers, dates, citations, and book/chapter references accurately.
+- Never translate the lexical meaning of proper personal names or place names; transliterate them accurately.
+- Respect original Arabic Quranic/hadith wording context without altering meaning.
+
+4. STRICT OUTPUT FORMAT
+- Input file: UTF-8 JSONL with integer `"id"` and source Urdu text.
+- Output file: UTF-8 JSONL (one JSON object per line) preserving ascending `"id"`, containing ONLY keys `"id"` (exact input integer) and `"en"` (English string).
+- Do NOT echo the Urdu source. No extra keys. No markdown fences.
+
+5. MANDATORY FINAL VERIFICATION
+Before finishing, run a Python verification script confirming across ALL attached files:
+- Exact 1:1 `"id"` match with every input file.
+- 0 invalid JSON lines, 0 missing IDs, 0 duplicate IDs, 0 unknown IDs, 0 empty `"en"` values, 0 placeholder values.
+
+Fix any failure immediately and re-verify until every error count is 0. Package all verified output JSONL files into a single `.zip` archive and return the download link with a concise completion summary.
