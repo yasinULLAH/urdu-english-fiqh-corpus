@@ -8,4 +8,6 @@ gemini_rijal_tasks/rijal_*.json
 bilingual_corpora/
 quadlingual_corpora/
 quadlingual_cache.jsonl
+pdf_gtrans_cache.jsonl
+ru_ar_cache.jsonl
 release_assets/
