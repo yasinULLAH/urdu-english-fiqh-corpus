@@ -7,7 +7,7 @@ from pathlib import Path
 
 MANIFEST_PATH = Path("gemini_fatwa_tasks/manifest_fatwa.json")
 MERGED_PATH = Path("gemini_fatwa_tasks/fatwa_meta_merged.jsonl")
-RESULTS_DIR = Path("results")
+RESULTS_DIRS = (Path("results"), Path("result"))
 CHUNKS_DIR = Path("gemini_fatwa_tasks")
 
 AR_UR_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
@@ -64,7 +64,7 @@ def validate_record(r, manifest):
         return None, "ar_ur_in_ru"
     if any(ord(ch) > 127 for ch in vals[2]):
         return None, "non_ascii_ru"
-    if URDU_ONLY_RE.search(vals[3]):
+    if m["l"] != "ar" and URDU_ONLY_RE.search(vals[3]):
         return None, "urdu_in_ar"
     return (rid, vals), None
 
@@ -103,12 +103,16 @@ def merge(clean_results=False):
     records = load_existing(MERGED_PATH, manifest)
     initial_count = len(records)
 
-    zips = sorted(RESULTS_DIR.glob("*.zip")) if RESULTS_DIR.exists() else []
+    zips = []
+    for d in RESULTS_DIRS:
+        if d.exists():
+            zips.extend(sorted(d.glob("*.zip")))
     errors = Counter()
     dupes = 0
     conflicts = 0
     added = 0
     ar_ur_en_src_ok = 0
+    urdu_ar_src_ok = 0
     zip_stats = []
     clean_zips = []
 
@@ -141,9 +145,11 @@ def merge(clean_results=False):
                         continue
                     if AR_UR_RE.search(vals[1]):
                         ar_ur_en_src_ok += 1
+                    if manifest[rid]["l"] == "ar" and URDU_ONLY_RE.search(vals[3]):
+                        urdu_ar_src_ok += 1
                     records[rid] = vals
                     added += 1
-        zip_stats.append((zp.name, len(z_valid), z_err, z_conf))
+        zip_stats.append((str(zp), len(z_valid), z_err, z_conf))
         if z_err == 0 and z_conf == 0 and len(z_valid) > 0:
             clean_zips.append(zp)
 
@@ -153,7 +159,7 @@ def merge(clean_results=False):
         raise RuntimeError(f"verification count mismatch: {len(verified)} != {len(records)}")
 
     print(f"manifest={len(manifest):,} existing={initial_count:,} added={added:,} total_merged={len(records):,} ({len(records)*100/len(manifest):.2f}%)")
-    print(f"dupes={dupes:,} conflicts={conflicts} errors={dict(errors)} ar_ur_en_verbatim={ar_ur_en_src_ok}")
+    print(f"dupes={dupes:,} conflicts={conflicts} errors={dict(errors)} ar_ur_en_verbatim={ar_ur_en_src_ok} urdu_ar_src_verbatim={urdu_ar_src_ok}")
     print(f"merged_bytes={MERGED_PATH.stat().st_size:,}")
     for name, zv, ze, zc in zip_stats:
         print(f"  zip {name}: unique_valid={zv:,} errors={ze} conflicts={zc}")
@@ -183,12 +189,12 @@ def merge(clean_results=False):
         removed = []
         for zp in clean_zips:
             zp.unlink()
-            removed.append(zp.name)
+            removed.append(str(zp))
         print(f"\ncleaned_zips={len(removed)}: {removed}")
-        remaining_files = list(RESULTS_DIR.iterdir())
-        if not remaining_files:
-            RESULTS_DIR.rmdir()
-            print("removed_empty_results_dir=True")
+        for d in RESULTS_DIRS:
+            if d.exists() and not list(d.iterdir()):
+                d.rmdir()
+                print(f"removed_empty_dir={d}")
 
 
 def main():
