@@ -1,25 +1,12 @@
 name: Sync Releases & Repo to Google Drive and Kaggle
 
 on:
-  release:
-    types: [published, edited]
-  push:
-    branches: [main]
-    paths:
-      - 'README.md'
-      - 'LEARN.md'
-      - 'LICENSE'
-      - 'kaggle/**'
-      - 'cache_parts/**'
-      - 'ru_ar_cache_parts/**'
-      - '.github/workflows/sync_releases.yml'
   workflow_dispatch:
     inputs:
       force_kaggle:
         description: 'Force Kaggle dataset version upload even if signature matches'
         type: boolean
         default: false
-
 permissions:
   contents: read
 
